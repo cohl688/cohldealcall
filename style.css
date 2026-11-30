@@ -310,7 +310,13 @@ body {
 .delay-4 { animation-delay: 0.4s; }
 
 /* ==========================================
-   9. 手機 RWD 全面修正
+   9. 共用 grid helper（為 backup / avail 用）
+   ========================================== */
+.backup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.avail-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 16px; }
+
+/* ==========================================
+   10. 手機 RWD 全面修正
    ========================================== */
 
 /* 平板：900px 以下 */
@@ -320,6 +326,9 @@ body {
 
     /* Navbar 緊湊 */
     .top-nav { padding: 0 16px; }
+
+    /* Navbar 右側 group 收窄 gap */
+    .top-nav > div:last-child { gap: 8px !important; }
 
     /* 抽屜 */
     .nav-links {
@@ -368,8 +377,9 @@ body {
     }
     .dropdown.open .dropdown-menu { max-height: 400px; padding: 4px 0 8px 16px; }
 
-    /* 兩個 grid 類通用 */
-    .grid-2, .input-group, .upload-grid, .manual-buttons {
+    /* 各種 grid 喺手機全部變單欄 */
+    .grid-2, .input-group, .upload-grid, .manual-buttons,
+    .id-mapping, .backup-grid, .avail-grid {
         grid-template-columns: 1fr !important;
     }
     .grid-3, .nav-grid, .project-stats-grid {
@@ -388,6 +398,12 @@ body {
     }
     .hero { padding: 120px 16px 24px !important; }
     .page-title { font-size: 1.8rem !important; margin-bottom: 24px !important; }
+
+    /* 各頁 card 縮 padding（OVCP / TVCP / VVCP / V1 / VD / VV / runway） */
+    .card { padding: 20px 16px !important; }
+
+    /* section-title 允許換行，避免擠爆 */
+    .section-title { flex-wrap: wrap; gap: 8px; }
 
     /* flat-row 手機：3 列 + 兩行 */
     .flat-row {
@@ -435,8 +451,10 @@ body {
 
     .hero-panel h1 { font-size: 1.8rem !important; }
     .glass-card { padding: 24px 16px !important; }
-    .editor-row { padding: 16px !important; }
+    .card { padding: 16px 12px !important; }
+    .editor-row { padding: 12px !important; }
     .result-area { font-size: 0.8rem !important; }
+    .section-title { font-size: 0.95rem; }
 
     /* 語言按鈕極簡 */
     .lang-toggle button { padding: 3px 6px; font-size: 0.65rem; }

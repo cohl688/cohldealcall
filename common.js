@@ -168,7 +168,14 @@ function initMobileNav() {
         hamburger.type = 'button';
         hamburger.setAttribute('aria-label', 'Menu');
         hamburger.innerHTML = '☰';
-        nav.appendChild(hamburger);
+
+        // 插入到最右側 group（最後一個 div），避免 space-between 把右側 group 擠到中間
+        let rightGroup = nav.lastElementChild;
+        if (rightGroup && rightGroup.tagName === 'DIV' && !rightGroup.classList.contains('nav-links')) {
+            rightGroup.appendChild(hamburger);
+        } else {
+            nav.appendChild(hamburger);
+        }
     }
 
     let backdrop = document.querySelector('.nav-backdrop');

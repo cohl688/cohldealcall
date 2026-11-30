@@ -135,7 +135,7 @@
             <div class="divider"></div>
             
             <h3 data-i18n="lbl_backup">數據備份與還原</h3>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div class="backup-grid">
                 <button class="btn btn-success" onclick="exportAllData()" data-i18n="btn_export">備份所有數據</button>
                 <label class="btn btn-info" style="text-align:center; display:flex; justify-content:center; align-items:center; margin:0;" data-i18n="btn_import">
                     還原數據
@@ -155,7 +155,6 @@
 
         document.addEventListener('langChanged', () => { updateStatusText(); });
 
-        // M3：結構化 currentStatus，唔再硬編碼中文
         let currentStatus = { type: 'waiting' };
 
         function updateStatusText() {
@@ -193,7 +192,6 @@
             }
         };
 
-        // M1：saveManualDate 真正更新全局變量
         function saveManualDate() {
             const y = document.getElementById('manualYear').value;
             const m = document.getElementById('manualMonth').value;
@@ -203,7 +201,6 @@
             if(y && m) {
                 localStorage.setItem('manual_year', y);
                 localStorage.setItem('manual_month', m);
-                // 立即更新全局變量，令當前 session 生效
                 rosterYear = y;
                 rosterMonth = m;
                 daysInMonth = new Date(parseInt(rosterYear), parseInt(rosterMonth), 0).getDate();
@@ -213,7 +210,6 @@
             }
         }
 
-        // M1：清除手動設定，重新跟隨 PDF header
         function clearManualDate() {
             localStorage.removeItem('manual_year');
             localStorage.removeItem('manual_month');
@@ -245,7 +241,6 @@
                 try {
                     const pdfData = new Uint8Array(evt.target.result);
                     const res = await parsePDF(pdfData);
-                    // M1：parsePDF 有 PDF 日期時會清除 manual，同步清空 input
                     if (!localStorage.getItem('manual_year')) document.getElementById('manualYear').value = '';
                     if (!localStorage.getItem('manual_month')) document.getElementById('manualMonth').value = '';
                     currentStatus = { type: 'success', year: res.year, month: res.month, count: res.count };

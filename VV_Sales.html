@@ -175,7 +175,7 @@
 
             <div class="card" id="filter-sec" style="display:none;">
                 <label style="font-weight:600; display:block; margin-bottom:12px;" data-i18n="lbl_contract_date_vv">合併合約日期（全期數）：</label><select id="date-select" onchange="processData()"></select>
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-top:16px;">
+                <div class="avail-grid">
                     <div><label style="font-size:0.85rem; color:var(--text-muted); display:block; margin-bottom:6px;" data-i18n="lbl_avail_1A">1A 現可售數</label><input type="number" id="avail-1A" value="25" onchange="processData()"></div>
                     <div><label style="font-size:0.85rem; color:var(--text-muted); display:block; margin-bottom:6px;" data-i18n="lbl_avail_1B">1B 現可售數</label><input type="number" id="avail-1B" value="4" onchange="processData()"></div>
                     <div><label style="font-size:0.85rem; color:var(--text-muted); display:block; margin-bottom:6px;" data-i18n="lbl_avail_2B">2B 現可售數</label><input type="number" id="avail-2B" value="1" onchange="processData()"></div>
@@ -664,7 +664,6 @@
                 agG[ag.n].c++; agG[ag.n].d.push(`${u} ${branch} ${sq}' (${layout})`);
             });
 
-            // L7：統一用「·」（中間點），對齊其他頁面
             let m2 = `維港·灣畔是日累售：${currentDeals.length}伙\n\n`;
             m2 += `2026年累售：\n價單：${st.y26P_c}伙\n合約額： $${(st.y26P_a/100000000).toFixed(2)}億 (@$${st.y26P_s>0?Math.round(st.y26P_a/st.y26P_s).toLocaleString('en-US'):0})\n\n`;
             m2 += `招標：${st.y26T_c}伙\n合約額： $${(st.y26T_a/100000000).toFixed(2)}億 (@$${st.y26T_s>0?Math.round(st.y26T_a/st.y26T_s).toLocaleString('en-US'):0})\n\n`;
