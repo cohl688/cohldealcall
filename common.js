@@ -151,6 +151,56 @@ window.clearDBStore = async function(storeName, dataId) {
     });
 };
 
+// ==========================================
+// 手機漢堡菜單：自動注入 + 切換
+// ==========================================
+function initMobileNav() {
+    const nav = document.querySelector('.top-nav');
+    if (!nav) return;
+    const navLinks = nav.querySelector('.nav-links');
+    if (!navLinks) return;
+
+    // 已存在就唔重複建
+    let hamburger = nav.querySelector('.hamburger');
+    if (!hamburger) {
+        hamburger = document.createElement('button');
+        hamburger.className = 'hamburger';
+        hamburger.type = 'button';
+        hamburger.setAttribute('aria-label', 'Menu');
+        hamburger.innerHTML = '☰';
+        nav.appendChild(hamburger);
+    }
+
+    let backdrop = document.querySelector('.nav-backdrop');
+    if (!backdrop) {
+        backdrop = document.createElement('div');
+        backdrop.className = 'nav-backdrop';
+        document.body.appendChild(backdrop);
+    }
+
+    const closeNav = () => {
+        navLinks.classList.remove('mobile-open');
+        backdrop.classList.remove('active');
+    };
+
+    hamburger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        navLinks.classList.toggle('mobile-open');
+        backdrop.classList.toggle('active');
+    });
+
+    backdrop.addEventListener('click', closeNav);
+
+    navLinks.querySelectorAll('a').forEach(a => {
+        a.addEventListener('click', closeNav);
+    });
+
+    // 桌面轉手機 / 手機轉桌面時 reset
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 900) closeNav();
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const savedLang = localStorage.getItem('cohl_lang') || 'zh-HK';
     window.switchLang(savedLang);
@@ -195,9 +245,11 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
         });
     });
+
+    // 手機漢堡
+    initMobileNav();
 });
 
-// L4：備份/還原時排除 UI 偏好（語言、主題），避免還原後改咗用戶嘅介面設定
 const UI_PREF_KEYS = ['cohl_lang', 'cohl-theme'];
 
 window.exportAllData = async function() {
@@ -240,7 +292,6 @@ window.importAllData = async function(file) {
             const backupData = JSON.parse(e.target.result);
             if (!confirm("Warning: Importing data will overwrite current settings. Continue?")) return;
             for (let key in backupData.localStorage) {
-                // L4：雙重保護，即使舊備份入面有 UI 偏好 key 都唔覆蓋
                 if (UI_PREF_KEYS.includes(key)) continue;
                 localStorage.setItem(key, backupData.localStorage[key]);
             }

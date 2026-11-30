@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cohl-hr-v7'; // 更新版本號以強制刷新
+const CACHE_NAME = 'cohl-hr-v8'; // 更新版本號以強制刷新
 const ASSETS_TO_CACHE = [
     './',
     './hr_management.html',
