@@ -2,21 +2,33 @@
 <html lang="zh-HK">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#e60012">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0c">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="COHL 報數">
     <link rel="manifest" href="./manifest.json">
     <link rel="stylesheet" href="./style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <title>CHINA OVERSEAS - Intelligent Sales System</title>
+    <style>
+        /* L5：theme switch 藥丸 slider，同 V1/VD/VV 一致 */
+        .theme-switch-container { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
+        .theme-switch { position: relative; display: inline-block; width: 46px; height: 24px; margin: 0; }
+        .theme-switch input { opacity: 0; width: 0; height: 0; }
+        .theme-switch .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        .theme-switch .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .theme-switch input:checked + .slider { background-color: var(--primary); }
+        .theme-switch input:checked + .slider:before { transform: translateX(22px); }
+    </style>
 </head>
 <body>
 
-    <nav class="top-nav">
+    <div class="bg-wrapper"></div>
+    <div class="noise-overlay"></div>
+
+    <nav class="top-nav" id="topNav">
         <a href="./index.html" class="logo">
             <img src="./cohl-logo.png" alt="CHINA OVERSEAS Logo">
-            <span class="logo-text">CHINA OVERSEAS <small>Sales System</small></span>
         </a>
         <div class="nav-links">
             <a href="./index.html" class="active" data-i18n="nav_home">主頁</a>
@@ -37,211 +49,190 @@
                 </div>
             </div>
             <div class="dropdown">
-                <span class="dropdown-toggle" data-i18n="nav_tools">使用小工具</span>
+                <span class="dropdown-toggle" data-i18n="nav_tools">小工具</span>
                 <div class="dropdown-menu">
-                    <a href="./runway_report.html" data-i18n="nav_runway">📊 報每日跑道區成交</a>
+                    <a href="./runway_report.html" data-i18n="nav_runway">跑道區成交</a>
                 </div>
             </div>
             <a href="./hr_management.html" data-i18n="nav_hr">人力資源</a>
         </div>
-        <div class="lang-toggle">
-            <button class="active-lang" data-lang="zh-HK" onclick="switchLang('zh-HK')">繁</button>
-            <button data-lang="zh-CN" onclick="switchLang('zh-CN')">简</button>
-            <button data-lang="en" onclick="switchLang('en')">EN</button>
+        <div style="display:flex; align-items:center; gap:16px;">
+            <div class="lang-toggle">
+                <button class="active-lang" data-lang="zh-HK" onclick="switchLang('zh-HK')">繁</button>
+                <button data-lang="zh-CN" onclick="switchLang('zh-CN')">简</button>
+                <button data-lang="en" onclick="switchLang('en')">EN</button>
+            </div>
+            <div class="theme-switch-container">
+                <span data-i18n="theme_light">淺色</span>
+                <label class="theme-switch">
+                    <input type="checkbox" id="themeToggle">
+                    <span class="slider"></span>
+                </label>
+                <span data-i18n="theme_dark">深色</span>
+            </div>
         </div>
-        <button class="theme-toggle" id="themeToggle" aria-label="切換深色模式">
-            <span id="themeIcon">🌙</span>
-            <span class="toggle-label" id="themeLabel" data-i18n="theme_label">深色</span>
-        </button>
     </nav>
 
     <div class="hero">
-        <h1 data-i18n="hero_title">Intelligent Sales System</h1>
-        <p data-i18n="hero_sub">Property & Carpark Performance Analytics</p>
+        <h1 class="page-title reveal" data-i18n="yearly_stats_title">歷年銷售總覽</h1>
+        
+        <div class="yearly-stats-container reveal delay-1">
+            <div class="yearly-grid" id="yearlyGrid">
+                <!-- 由 JS 自動填寫 -->
+            </div>
+        </div>
+        
+        <div class="project-stats-grid reveal delay-2">
+            <div class="stat-card">
+                <div class="stat-card-title"><span data-i18n="card_ov">維港1號</span> <span>OV</span></div>
+                <div class="stat-row"><span class="stat-label" data-i18n="lbl_units">累售單位</span><span class="stat-value highlight" id="ov-units">0</span></div>
+                <div class="stat-row"><span class="stat-label" data-i18n="lbl_amt">總成交額</span><span class="stat-value" id="ov-amt">$ 0</span></div>
+                <div class="stat-row"><span class="stat-label" data-i18n="lbl_psf">平均呎價</span><span class="stat-value" id="ov-psf">$ 0</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-title"><span data-i18n="card_tv">維港·雙鑽</span> <span>TV</span></div>
+                <div class="stat-row"><span class="stat-label" data-i18n="lbl_units">累售單位</span><span class="stat-value highlight" id="vd-units">0</span></div>
+                <div class="stat-row"><span class="stat-label" data-i18n="lbl_amt">總成交額</span><span class="stat-value" id="vd-amt">$ 0</span></div>
+                <div class="stat-row"><span class="stat-label" data-i18n="lbl_psf">平均呎價</span><span class="stat-value" id="vd-psf">$ 0</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-title"><span data-i18n="card_vv">維港·灣畔</span> <span>VV</span></div>
+                <div class="stat-row"><span class="stat-label" data-i18n="lbl_units">累售單位</span><span class="stat-value highlight" id="vv-units">0</span></div>
+                <div class="stat-row"><span class="stat-label" data-i18n="lbl_amt">總成交額</span><span class="stat-value" id="vv-amt">$ 0</span></div>
+                <div class="stat-row"><span class="stat-label" data-i18n="lbl_psf">平均呎價</span><span class="stat-value" id="vv-psf">$ 0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chart-container reveal">
+        <div class="chart-header">
+            <div class="chart-title" data-i18n="chart_title">樓盤成交走勢 (按月份)</div>
+            <div class="chart-tabs">
+                <button class="active" onclick="switchChart('all', this)" data-i18n="tab_all">全盤總計</button>
+                <button onclick="switchChart('ov', this)" data-i18n="nav_v1">維港1號</button>
+                <button onclick="switchChart('tv', this)" data-i18n="nav_vd">維港雙鑽</button>
+                <button onclick="switchChart('vv', this)" data-i18n="nav_vv">維港灣畔</button>
+            </div>
+        </div>
+        <div class="canvas-wrapper">
+            <canvas id="salesChart"></canvas>
+        </div>
     </div>
 
     <div class="portal-container">
-        <div id="pwa-install-banner" onclick="installPWA()">📲 安裝系統至裝置（支援離線運算）</div>
-
-        <div class="section-header" data-i18n="section_residential">Residential Properties（住宅項目）</div>
-        <div class="grid-container">
-            <a href="./VD_Sales.html" class="project-card">
-                <div class="card-content"><h2 data-i18n="card_vd_title">維港·雙鑽</h2><p data-i18n="card_vd_sub">Twin Victoria</p></div>
-                <div class="arrow">→</div>
+        <div class="section-header reveal" data-i18n="section_residential">住宅項目</div>
+        <div class="grid-equal">
+            <a href="./VD_Sales.html" class="project-tile reveal delay-1">
+                <div class="tile-content">
+                    <div class="tile-meta" data-i18n="nav_residential">Residential</div>
+                    <h2 data-i18n="nav_vd">維港·雙鑽</h2>
+                    <p>Twin Victoria</p>
+                </div>
+                <div class="tile-arrow">→</div>
             </a>
-            <a href="./V1_Sales.html" class="project-card">
-                <div class="card-content"><h2 data-i18n="card_v1_title">維港 1 號</h2><p data-i18n="card_v1_sub">One Victoria</p></div>
-                <div class="arrow">→</div>
+            <a href="./V1_Sales.html" class="project-tile reveal delay-2">
+                <div class="tile-content">
+                    <div class="tile-meta" data-i18n="nav_residential">Residential</div>
+                    <h2 data-i18n="nav_v1">維港 1 號</h2>
+                    <p>One Victoria</p>
+                </div>
+                <div class="tile-arrow">→</div>
             </a>
-            <a href="./VV_Sales.html" class="project-card">
-                <div class="card-content"><h2 data-i18n="card_vv_title">維港·灣畔</h2><p data-i18n="card_vv_sub">Victoria Voyage（綜合期數）</p></div>
-                <div class="arrow">→</div>
+            <a href="./VV_Sales.html" class="project-tile reveal delay-3">
+                <div class="tile-content">
+                    <div class="tile-meta" data-i18n="nav_residential">Residential</div>
+                    <h2 data-i18n="nav_vv">維港·灣畔</h2>
+                    <p>Victoria Voyage</p>
+                </div>
+                <div class="tile-arrow">→</div>
             </a>
         </div>
 
-        <div class="section-header" data-i18n="section_carpark">Carpark Properties（車位項目）</div>
-        <div class="grid-container">
-            <a href="./TVCP_Sales.html" class="project-card">
-                <div class="card-content"><h2 data-i18n="card_tvcp_title">維港·雙鑽（車位）</h2><p data-i18n="card_tvcp_sub">TVCP</p></div>
-                <div class="arrow">→</div>
+        <div class="section-header reveal" data-i18n="section_carpark">車位項目</div>
+        <div class="grid-equal">
+            <a href="./TVCP_Sales.html" class="project-tile reveal delay-1">
+                <div class="tile-content">
+                    <div class="tile-meta" data-i18n="nav_carpark">Carpark</div>
+                    <h2 data-i18n="nav_tvcp">維港·雙鑽車位</h2>
+                    <p>Twin Victoria Carpark</p>
+                </div>
+                <div class="tile-arrow">→</div>
             </a>
-            <a href="./OVCP_Sales.html" class="project-card">
-                <div class="card-content"><h2 data-i18n="card_ovcp_title">維港 1 號（車位）</h2><p data-i18n="card_ovcp_sub">OVCP</p></div>
-                <div class="arrow">→</div>
+            <a href="./OVCP_Sales.html" class="project-tile reveal delay-2">
+                <div class="tile-content">
+                    <div class="tile-meta" data-i18n="nav_carpark">Carpark</div>
+                    <h2 data-i18n="nav_ovcp">維港1號車位</h2>
+                    <p>One Victoria Carpark</p>
+                </div>
+                <div class="tile-arrow">→</div>
             </a>
-            <a href="./VVCP_Sales.html" class="project-card">
-                <div class="card-content"><h2 data-i18n="card_vvcp_title">維港·灣畔（車位）</h2><p data-i18n="card_vvcp_sub">VVCP</p></div>
-                <div class="arrow">→</div>
+            <a href="./VVCP_Sales.html" class="project-tile reveal delay-3">
+                <div class="tile-content">
+                    <div class="tile-meta" data-i18n="nav_carpark">Carpark</div>
+                    <h2 data-i18n="nav_vvcp">維港灣畔車位</h2>
+                    <p>Victoria Voyage Carpark</p>
+                </div>
+                <div class="tile-arrow">→</div>
             </a>
         </div>
     </div>
 
-    <footer class="footer">
-        <div class="footer-inner">
-            <div class="footer-links">
-                <a href="./index.html" data-i18n="footer_home">主頁</a>
-                <a href="https://www.cohl.com/en/" target="_blank" data-i18n="footer_website">官方網站</a>
-                <a href="mailto:sales@cohl.com" data-i18n="footer_contact">聯絡我們</a>
-            </div>
-            <div class="footer-copy">
-                © 2026 CHINA OVERSEAS HOLDINGS LIMITED. ALL RIGHTS RESERVED.
-            </div>
-        </div>
-    </footer>
-
     <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
-                    .catch(err => console.log('Service Worker registration failed:', err));
-            });
-        }
-
-        let deferredPrompt;
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            if (!window.matchMedia('(display-mode: standalone)').matches) {
-                document.getElementById('pwa-install-banner').style.display = 'block';
-            }
-        });
-
-        function installPWA() {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                deferredPrompt.userChoice.then(() => {
-                    deferredPrompt = null;
-                    document.getElementById('pwa-install-banner').style.display = 'none';
-                });
-            }
-        }
-
+        // ==========================================
+        // 語言字典
+        // ==========================================
         const translations = {
             'zh-HK': {
-                'nav_home': '主頁',
-                'nav_residential': '住宅',
-                'nav_carpark': '車位',
-                'nav_tools': '使用小工具',
-                'nav_runway': '📊 報每日跑道區成交',
-                'nav_hr': '人力資源',
-                'nav_v1': '維港1號',
-                'nav_vd': '維港雙鑽',
-                'nav_vv': '維港灣畔',
-                'nav_ovcp': '維港1號車位',
-                'nav_tvcp': '維港雙鑽車位',
-                'nav_vvcp': '維港灣畔車位',
-                'hero_title': '智能銷售系統',
-                'hero_sub': '物業及車位表現分析',
-                'section_residential': 'Residential Properties（住宅項目）',
-                'section_carpark': 'Carpark Properties（車位項目）',
-                'card_vd_title': '維港·雙鑽',
-                'card_vd_sub': 'Twin Victoria',
-                'card_v1_title': '維港 1 號',
-                'card_v1_sub': 'One Victoria',
-                'card_vv_title': '維港·灣畔',
-                'card_vv_sub': 'Victoria Voyage（綜合期數）',
-                'card_tvcp_title': '維港·雙鑽（車位）',
-                'card_tvcp_sub': 'TVCP',
-                'card_ovcp_title': '維港 1 號（車位）',
-                'card_ovcp_sub': 'OVCP',
-                'card_vvcp_title': '維港·灣畔（車位）',
-                'card_vvcp_sub': 'VVCP',
-                'footer_home': '主頁',
-                'footer_website': '官方網站',
-                'footer_contact': '聯絡我們',
-                'theme_label': '深色'
+                'nav_home': '主頁', 'nav_residential': '住宅', 'nav_carpark': '車位', 'nav_tools': '小工具', 'nav_hr': '人力資源',
+                'nav_v1': '維港1號', 'nav_vd': '維港雙鑽', 'nav_vv': '維港灣畔',
+                'nav_ovcp': '維港1號車位', 'nav_tvcp': '維港雙鑽車位', 'nav_vvcp': '維港灣畔車位',
+                'nav_runway': '跑道區成交',
+                'section_residential': '住宅項目', 'section_carpark': '車位項目',
+                'yearly_stats_title': '歷年銷售總覽',
+                'chart_title': '樓盤成交走勢 (按月份)',
+                'tab_all': '全盤總計',
+                'card_ov': '維港1號', 'card_tv': '維港·雙鑽', 'card_vv': '維港·灣畔',
+                'lbl_units': '累售單位', 'lbl_amt': '總成交額', 'lbl_psf': '平均呎價',
+                'no_data': '暫無數據，請先上載各項目 Excel。',
+                'year': '年度', 'units': '伙', 'amt_unit': '億',
+                'theme_dark': '深色', 'theme_light': '淺色'
             },
             'zh-CN': {
-                'nav_home': '主页',
-                'nav_residential': '住宅',
-                'nav_carpark': '车位',
-                'nav_tools': '使用小工具',
-                'nav_runway': '📊 报每日跑道区成交',
-                'nav_hr': '人力资源',
-                'nav_v1': '维港1号',
-                'nav_vd': '维港双钻',
-                'nav_vv': '维港湾畔',
-                'nav_ovcp': '维港1号车位',
-                'nav_tvcp': '维港双钻车位',
-                'nav_vvcp': '维港湾畔车位',
-                'hero_title': '智能销售系统',
-                'hero_sub': '物业及车位表现分析',
-                'section_residential': 'Residential Properties（住宅项目）',
-                'section_carpark': 'Carpark Properties（车位项目）',
-                'card_vd_title': '维港·双钻',
-                'card_vd_sub': 'Twin Victoria',
-                'card_v1_title': '维港 1 号',
-                'card_v1_sub': 'One Victoria',
-                'card_vv_title': '维港·湾畔',
-                'card_vv_sub': 'Victoria Voyage（综合期数）',
-                'card_tvcp_title': '维港·双钻（车位）',
-                'card_tvcp_sub': 'TVCP',
-                'card_ovcp_title': '维港 1 号（车位）',
-                'card_ovcp_sub': 'OVCP',
-                'card_vvcp_title': '维港·湾畔（车位）',
-                'card_vvcp_sub': 'VVCP',
-                'footer_home': '主页',
-                'footer_website': '官方网站',
-                'footer_contact': '联系我们',
-                'theme_label': '深色'
+                'nav_home': '主页', 'nav_residential': '住宅', 'nav_carpark': '车位', 'nav_tools': '小工具', 'nav_hr': '人力资源',
+                'nav_v1': '维港1号', 'nav_vd': '维港双钻', 'nav_vv': '维港湾畔',
+                'nav_ovcp': '维港1号车位', 'nav_tvcp': '维港双钻车位', 'nav_vvcp': '维港湾畔车位',
+                'nav_runway': '跑道区成交',
+                'section_residential': '住宅项目', 'section_carpark': '车位项目',
+                'yearly_stats_title': '历年销售总览',
+                'chart_title': '楼盘成交走势 (按月)',
+                'tab_all': '全盘总计',
+                'card_ov': '维港1号', 'card_tv': '维港·双钻', 'card_vv': '维港·湾畔',
+                'lbl_units': '累售单位', 'lbl_amt': '总成交额', 'lbl_psf': '平均呎价',
+                'no_data': '暂无数据，请先上载各项目 Excel。',
+                'year': '年度', 'units': '伙', 'amt_unit': '亿',
+                'theme_dark': '深色', 'theme_light': '浅色'
             },
             'en': {
-                'nav_home': 'Home',
-                'nav_residential': 'Residential',
-                'nav_carpark': 'Carpark',
-                'nav_tools': 'Tools',
-                'nav_runway': '📊 Daily Runway Transactions',
-                'nav_hr': 'HR',
-                'nav_v1': 'One Victoria',
-                'nav_vd': 'Twin Victoria',
-                'nav_vv': 'Victoria Voyage',
-                'nav_ovcp': 'One Victoria Carpark',
-                'nav_tvcp': 'Twin Victoria Carpark',
-                'nav_vvcp': 'Victoria Voyage Carpark',
-                'hero_title': 'Intelligent Sales System',
-                'hero_sub': 'Property & Carpark Performance Analytics',
-                'section_residential': 'Residential Properties',
-                'section_carpark': 'Carpark Properties',
-                'card_vd_title': 'Twin Victoria',
-                'card_vd_sub': 'Twin Victoria',
-                'card_v1_title': 'One Victoria',
-                'card_v1_sub': 'One Victoria',
-                'card_vv_title': 'Victoria Voyage',
-                'card_vv_sub': 'Victoria Voyage (Combined Phases)',
-                'card_tvcp_title': 'Twin Victoria (Carpark)',
-                'card_tvcp_sub': 'TVCP',
-                'card_ovcp_title': 'One Victoria (Carpark)',
-                'card_ovcp_sub': 'OVCP',
-                'card_vvcp_title': 'Victoria Voyage (Carpark)',
-                'card_vvcp_sub': 'VVCP',
-                'footer_home': 'Home',
-                'footer_website': 'Official Website',
-                'footer_contact': 'Contact Us',
-                'theme_label': 'Dark'
+                'nav_home': 'Home', 'nav_residential': 'Residential', 'nav_carpark': 'Carpark', 'nav_tools': 'Tools', 'nav_hr': 'HR',
+                'nav_v1': 'One Victoria', 'nav_vd': 'Twin Victoria', 'nav_vv': 'Victoria Voyage',
+                'nav_ovcp': 'One Victoria Carpark', 'nav_tvcp': 'Twin Victoria Carpark', 'nav_vvcp': 'Victoria Voyage Carpark',
+                'nav_runway': 'Runway Transactions',
+                'section_residential': 'Residential', 'section_carpark': 'Carpark',
+                'yearly_stats_title': 'Yearly Sales Overview',
+                'chart_title': 'Monthly Sales Trend',
+                'tab_all': 'All Projects',
+                'card_ov': 'One Victoria', 'card_tv': 'Twin Victoria', 'card_vv': 'Victoria Voyage',
+                'lbl_units': 'Sold Units', 'lbl_amt': 'Gross Amount', 'lbl_psf': 'Avg Price (psf)',
+                'no_data': 'No data. Please upload Excel files first.',
+                'year': 'Year', 'units': ' Units', 'amt_unit': ' B',
+                'theme_dark': 'Dark', 'theme_light': 'Light'
             }
         };
 
+        let currentLang = 'zh-HK';
+
         function switchLang(lang) {
+            currentLang = lang;
             localStorage.setItem('cohl_lang', lang);
             document.querySelectorAll('.lang-toggle button').forEach(btn => {
                 btn.classList.toggle('active-lang', btn.dataset.lang === lang);
@@ -249,70 +240,377 @@
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.dataset.i18n;
                 if (translations[lang] && translations[lang][key]) {
-                    el.textContent = translations[lang][key];
+                    el.innerHTML = translations[lang][key];
                 }
             });
-            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-                const key = el.dataset.i18nPlaceholder;
-                if (translations[lang] && translations[lang][key]) {
-                    el.placeholder = translations[lang][key];
-                }
-            });
+            renderYearlyStats();
+            calculateDashboardStats();
         }
 
-        const savedLang = localStorage.getItem('cohl_lang') || 'zh-HK';
-        switchLang(savedLang);
+        // ==========================================
+        // 日期處理
+        // ==========================================
+        function getYear(v) {
+            if (!v) return null;
+            if (typeof v === 'number') return new Date(Math.round((v-25569)*86400*1000)).getFullYear().toString();
+            let p = String(v).trim().split(/[-/]/);
+            if (p.length === 3) { if (p[2].length === 4) return p[2]; if (p[0].length === 4) return p[0]; }
+            return null;
+        }
 
-        (function() {
-            const toggle = document.getElementById('themeToggle');
-            const icon = document.getElementById('themeIcon');
-            const html = document.documentElement;
+        function formatMonth(v) {
+            if (!v) return null;
+            let p;
+            if (typeof v === 'number') { p = new Date(Math.round((v-25569)*86400*1000)).toISOString().split('T')[0].split('-'); }
+            else {
+                let dateStr = String(v).trim(); p = dateStr.split(/[-/]/);
+                if (p.length === 3) { if (p[2].length === 4) p = [p[2], p[1], p[0]]; } else { return null; }
+            }
+            if (p.length >= 2) return `${p[0]}-${String(p[1]).padStart(2, '0')}`;
+            return null;
+        }
 
-            const savedTheme = localStorage.getItem('cohl-theme');
-            if (savedTheme === 'dark') {
-                html.setAttribute('data-theme', 'dark');
-                icon.textContent = '☀️';
-                const label = document.getElementById('themeLabel');
-                if (label) {
-                    const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
-                    label.textContent = translations[lang]['theme_label'] === '深色' ? '淺色' : 'Light';
+        // ==========================================
+        // 渲染數據 (加入數字滾動特效)
+        // ==========================================
+        function animateValue(obj, start, end, duration, prefix, suffix, isFloat) {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const easeProgress = 1 - Math.pow(1 - progress, 4); 
+                let current = start + (end - start) * easeProgress;
+                if(isFloat) {
+                    obj.innerText = prefix + current.toFixed(2) + suffix;
+                } else {
+                    obj.innerText = prefix + Math.round(current).toLocaleString() + suffix;
+                }
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        function getYearlyStats() {
+            let yearlyData = {};
+            function addRecord(dateVal, amtVal) {
+                let year = getYear(dateVal);
+                let amt = parseFloat(String(amtVal).replace(/,/g, '')) || 0;
+                if (year) {
+                    if (!yearlyData[year]) yearlyData[year] = { units: 0, amt: 0 };
+                    yearlyData[year].units += 1;
+                    yearlyData[year].amt += amt;
                 }
             }
 
-            toggle.addEventListener('click', function() {
-                const isDark = html.getAttribute('data-theme') === 'dark';
-                const label = document.getElementById('themeLabel');
-                const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
-                if (isDark) {
-                    html.removeAttribute('data-theme');
-                    localStorage.setItem('cohl-theme', 'light');
-                    icon.textContent = '🌙';
-                    if (label) label.textContent = translations[lang]['theme_label'];
-                } else {
-                    html.setAttribute('data-theme', 'dark');
-                    localStorage.setItem('cohl-theme', 'dark');
-                    icon.textContent = '☀️';
-                    if (label) label.textContent = translations[lang]['theme_label'] === '深色' ? '淺色' : 'Light';
+            try { JSON.parse(localStorage.getItem('v1_allDeals') || '[]').forEach(r => addRecord(r[1], r[27])); } catch(e) {}
+            try { JSON.parse(localStorage.getItem('vd_allDeals') || '[]').forEach(r => addRecord(r[1], r[27])); } catch(e) {}
+            
+            let vvData = JSON.parse(localStorage.getItem('vv_allData') || '{"1A":[],"1B":[],"2A":[],"2B":[]}');
+            const VV_PHASE_CONF = { "1A": { dt:1, amt:27 }, "1B": { dt:1, amt:33 }, "2A": { dt:1, amt:21 }, "2B": { dt:1, amt:21 } };
+            for (let phase in vvData) {
+                if(VV_PHASE_CONF[phase] && Array.isArray(vvData[phase])) {
+                    vvData[phase].forEach(r => addRecord(r[VV_PHASE_CONF[phase].dt], r[VV_PHASE_CONF[phase].amt]));
+                }
+            }
+            return yearlyData;
+        }
+
+        function renderYearlyStats() {
+            const data = getYearlyStats();
+            const years = Object.keys(data).sort((a, b) => b - a);
+            const grid = document.getElementById('yearlyGrid');
+            const t = translations[currentLang];
+
+            if (years.length === 0) {
+                grid.innerHTML = `<div style="text-align: center; color: var(--text-muted); grid-column: 1 / -1; padding: 20px;">${t.no_data}</div>`;
+                return;
+            }
+
+            let html = '';
+            years.forEach((year, index) => {
+                let d = data[year];
+                html += `
+                    <div class="year-card reveal delay-${(index % 3) + 1}">
+                        <div class="year-title">${year} <span>${t.year}</span></div>
+                        <div class="year-data-row">
+                            <span class="year-data-label">${t.lbl_units}</span>
+                            <span class="year-data-value highlight" id="year-units-${year}">0${t.units}</span>
+                        </div>
+                        <div class="year-data-row">
+                            <span class="year-data-label">${t.lbl_amt}</span>
+                            <span class="year-data-value" id="year-amt-${year}">$ 0${t.amt_unit}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            grid.innerHTML = html;
+
+            setTimeout(() => {
+                years.forEach(year => {
+                    let d = data[year];
+                    animateValue(document.getElementById(`year-units-${year}`), 0, d.units, 1200, '', t.units, false);
+                    animateValue(document.getElementById(`year-amt-${year}`), 0, d.amt / 100000000, 1200, '$ ', t.amt_unit, true);
+                });
+            }, 100);
+        }
+
+        function calculateDashboardStats() {
+            const t = translations[currentLang];
+            function getStats(data, amtIdx, areaIdx) {
+                let units = data.length, amt = 0, area = 0;
+                data.forEach(r => {
+                    amt += parseFloat(String(r[amtIdx]).replace(/,/g, '')) || 0;
+                    area += parseFloat(String(r[areaIdx]).replace(/,/g, '')) || 0;
+                });
+                return { units, amt, area, psf: area > 0 ? Math.round(amt / area) : 0 };
+            }
+
+            try {
+                let v1 = getStats(JSON.parse(localStorage.getItem('v1_allDeals') || '[]'), 27, 28);
+                animateValue(document.getElementById('ov-units'), 0, v1.units, 1200, '', t.units, false);
+                animateValue(document.getElementById('ov-amt'), 0, v1.amt / 100000000, 1200, '$ ', t.amt_unit, true);
+                animateValue(document.getElementById('ov-psf'), 0, v1.psf, 1200, '$ ', '', false);
+            } catch(e) {}
+
+            try {
+                let vd = getStats(JSON.parse(localStorage.getItem('vd_allDeals') || '[]'), 27, 28);
+                animateValue(document.getElementById('vd-units'), 0, vd.units, 1200, '', t.units, false);
+                animateValue(document.getElementById('vd-amt'), 0, vd.amt / 100000000, 1200, '$ ', t.amt_unit, true);
+                animateValue(document.getElementById('vd-psf'), 0, vd.psf, 1200, '$ ', '', false);
+            } catch(e) {}
+
+            try {
+                let vvData = JSON.parse(localStorage.getItem('vv_allData') || '{"1A":[],"1B":[],"2A":[],"2B":[]}');
+                let vvUnits = 0, vvAmt = 0, vvArea = 0;
+                const VV_PHASE_CONF = { "1A": { amt:27, area:28 }, "1B": { amt:33, area:34 }, "2A": { amt:21, area:22 }, "2B": { amt:21, area:22 } };
+                for (let phase in vvData) {
+                    if(VV_PHASE_CONF[phase] && Array.isArray(vvData[phase])) {
+                        vvData[phase].forEach(r => {
+                            vvAmt += parseFloat(String(r[VV_PHASE_CONF[phase].amt]).replace(/,/g, '')) || 0;
+                            vvArea += parseFloat(String(r[VV_PHASE_CONF[phase].area]).replace(/,/g, '')) || 0;
+                            vvUnits++;
+                        });
+                    }
+                }
+                let vvPsf = vvArea > 0 ? Math.round(vvAmt / vvArea) : 0;
+                animateValue(document.getElementById('vv-units'), 0, vvUnits, 1200, '', t.units, false);
+                animateValue(document.getElementById('vv-amt'), 0, vvAmt / 100000000, 1200, '$ ', t.amt_unit, true);
+                animateValue(document.getElementById('vv-psf'), 0, vvPsf, 1200, '$ ', '', false);
+            } catch(e) {}
+        }
+
+        // ==========================================
+        // 圖表邏輯
+        // ==========================================
+        function getChartData() {
+            const projects = {
+                'ov': { data: [], dateIdx: 1, amtIdx: 27, areaIdx: 28 },
+                'tv': { data: [], dateIdx: 1, amtIdx: 27, areaIdx: 28 },
+                'vv': { data: {}, isVV: true }
+            };
+
+            try { projects['ov'].data = JSON.parse(localStorage.getItem('v1_allDeals') || '[]'); } catch(e) {}
+            try { projects['tv'].data = JSON.parse(localStorage.getItem('vd_allDeals') || '[]'); } catch(e) {}
+            try { projects['vv'].data = JSON.parse(localStorage.getItem('vv_allData') || '{"1A":[],"1B":[],"2A":[],"2B":[]}'); } catch(e) {}
+
+            let allMonthsSet = new Set();
+            let monthlyStats = { 'all': {}, 'ov': {}, 'tv': {}, 'vv': {} };
+            
+            function addRecord(type, month, amt, area) {
+                if (!month) return;
+                allMonthsSet.add(month);
+                ['all', type].forEach(t => {
+                    if (!monthlyStats[t][month]) monthlyStats[t][month] = { vol: 0, amt: 0, area: 0 };
+                    monthlyStats[t][month].vol += 1;
+                    monthlyStats[t][month].amt += amt;
+                    monthlyStats[t][month].area += area;
+                });
+            }
+
+            if(Array.isArray(projects['ov'].data)) {
+                projects['ov'].data.forEach(r => addRecord('ov', formatMonth(r[projects['ov'].dateIdx]), parseFloat(String(r[projects['ov'].amtIdx]).replace(/,/g, '')) || 0, parseFloat(String(r[projects['ov'].areaIdx]).replace(/,/g, '')) || 0));
+            }
+            if(Array.isArray(projects['tv'].data)) {
+                projects['tv'].data.forEach(r => addRecord('tv', formatMonth(r[projects['tv'].dateIdx]), parseFloat(String(r[projects['tv'].amtIdx]).replace(/,/g, '')) || 0, parseFloat(String(r[projects['tv'].areaIdx]).replace(/,/g, '')) || 0));
+            }
+
+            const VV_PHASE_CONF = { "1A": { dt:1, amt:27, area:28 }, "1B": { dt:1, amt:33, area:34 }, "2A": { dt:1, amt:21, area:22 }, "2B": { dt:1, amt:21, area:22 } };
+            for (let phase in projects['vv'].data) {
+                if(VV_PHASE_CONF[phase] && Array.isArray(projects['vv'].data[phase])) {
+                    projects['vv'].data[phase].forEach(r => {
+                        addRecord('vv', formatMonth(r[VV_PHASE_CONF[phase].dt]), parseFloat(String(r[VV_PHASE_CONF[phase].amt]).replace(/,/g, '')) || 0, parseFloat(String(r[VV_PHASE_CONF[phase].area]).replace(/,/g, '')) || 0);
+                    });
+                }
+            }
+
+            if (allMonthsSet.size === 0) return { labels: [], datasets: {} };
+
+            let sortedMonths = Array.from(allMonthsSet).sort();
+            let minMonth = sortedMonths[0], maxMonth = sortedMonths[sortedMonths.length - 1];
+            let labels = [], curr = new Date(minMonth + "-01"), end = new Date(maxMonth + "-01");
+            while (curr <= end) {
+                labels.push(`${curr.getFullYear()}-${String(curr.getMonth() + 1).padStart(2, '0')}`);
+                curr.setMonth(curr.getMonth() + 1);
+            }
+
+            let datasets = {};
+            ['all', 'ov', 'tv', 'vv'].forEach(type => {
+                let volData = [], priceData = [];
+                labels.forEach(m => {
+                    let stat = monthlyStats[type][m] || { vol: 0, amt: 0, area: 0 };
+                    volData.push(stat.vol);
+                    priceData.push(stat.area > 0 ? Math.round(stat.amt / stat.area) : null);
+                });
+                datasets[type] = { vol: volData, price: priceData };
+            });
+            return { labels, datasets };
+        }
+
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        let chartData = getChartData();
+        let salesChart;
+
+        function initChart() {
+            let initialLabels = chartData.labels && chartData.labels.length > 0 ? chartData.labels : ['暫無數據'];
+            let initialVol = chartData.labels && chartData.labels.length > 0 ? chartData.datasets['all'].vol : [0];
+            let initialPrice = chartData.labels && chartData.labels.length > 0 ? chartData.datasets['all'].price : [0];
+
+            salesChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: initialLabels,
+                    datasets: [
+                        { type: 'bar', label: '成交量 (宗)', data: initialVol, backgroundColor: 'rgba(230, 0, 18, 0.8)', hoverBackgroundColor: 'rgba(230, 0, 18, 1)', borderRadius: 4, yAxisID: 'y', barPercentage: 0.5 },
+                        { type: 'line', label: '平均呎價 (HKD)', data: initialPrice, borderColor: '#007aff', backgroundColor: 'rgba(0, 122, 255, 0.1)', borderWidth: 2, pointBackgroundColor: '#fff', pointBorderColor: '#007aff', pointBorderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.4, fill: true, yAxisID: 'y1', spanGaps: true }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(28, 28, 30, 0.95)', titleColor: '#fff', bodyColor: '#f5f5f7',
+                            padding: 12, cornerRadius: 10, displayColors: true,
+                            callbacks: { label: function(context) { let label = context.dataset.label || ''; if (label) label += ': '; return context.dataset.type === 'line' ? (context.parsed.y === null ? '' : label + 'HK$ ' + context.parsed.y.toLocaleString()) : label + context.parsed.y + ' 宗'; } }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#86868b', font: { family: '-apple-system' } } },
+                        y: { type: 'linear', display: true, position: 'left', title: { display: true, text: '成交量 (宗)', color: '#86868b', font: { family: '-apple-system' } }, grid: { color: 'rgba(128, 128, 128, 0.1)', drawBorder: false }, ticks: { color: '#86868b', precision: 0, font: { family: '-apple-system' } }, beginAtZero: true },
+                        y1: { type: 'linear', display: true, position: 'right', title: { display: true, text: '平均呎價 (HKD)', color: '#86868b', font: { family: '-apple-system' } }, grid: { drawOnChartArea: false }, ticks: { color: '#86868b', font: { family: '-apple-system' }, callback: function(value) { return '$' + value.toLocaleString(); } } }
+                    }
                 }
             });
-        })();
+            updateChartColors();
+        }
 
-        document.querySelectorAll('.dropdown-toggle').forEach(function(toggle) {
-            toggle.addEventListener('click', function(e) {
-                e.preventDefault();
-                var parent = this.closest('.dropdown');
-                if (parent) {
-                    parent.classList.toggle('open');
+        function switchChart(type, btn) {
+            document.querySelectorAll('.chart-tabs button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            if (!chartData.labels || !chartData.labels.length) return;
+            salesChart.data.labels = chartData.labels;
+            salesChart.data.datasets[0].data = chartData.datasets[type].vol;
+            salesChart.data.datasets[1].data = chartData.datasets[type].price;
+            salesChart.update();
+        }
+
+        // ==========================================
+        // 主題切換與 UI（L5：跟 V1/VD 用 checkbox slider）
+        // ==========================================
+        const toggle = document.getElementById('themeToggle');
+        const html = document.documentElement;
+
+        function updateThemeUI(isDark) {
+            if(isDark) {
+                html.setAttribute('data-theme', 'dark');
+                if (toggle) toggle.checked = true;
+            } else {
+                html.setAttribute('data-theme', 'light');
+                if (toggle) toggle.checked = false;
+            }
+        }
+
+        const isDarkInit = localStorage.getItem('cohl-theme') !== 'light';
+        updateThemeUI(isDarkInit);
+
+        if (toggle) {
+            toggle.addEventListener('change', function() {
+                if (this.checked) {
+                    localStorage.setItem('cohl-theme', 'dark');
+                    updateThemeUI(true);
+                } else {
+                    localStorage.setItem('cohl-theme', 'light');
+                    updateThemeUI(false);
                 }
+                updateChartColors();
+            });
+        }
+
+        function updateChartColors() {
+            if (!salesChart) return;
+            const isDark = html.getAttribute('data-theme') === 'dark';
+            const textColor = isDark ? '#86868b' : '#86868b';
+            const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)';
+            salesChart.options.scales.x.ticks.color = textColor;
+            salesChart.options.scales.y.ticks.color = textColor;
+            salesChart.options.scales.y1.ticks.color = textColor;
+            salesChart.options.scales.y.grid.color = gridColor;
+            salesChart.options.plugins.tooltip.backgroundColor = isDark ? 'rgba(28, 28, 30, 0.95)' : 'rgba(255, 255, 255, 0.95)';
+            salesChart.options.plugins.tooltip.titleColor = isDark ? '#fff' : '#1d1d1f';
+            salesChart.options.plugins.tooltip.bodyColor = isDark ? '#f5f5f7' : '#1d1d1f';
+            salesChart.update();
+        }
+
+        // 卡片滑鼠光暈
+        document.querySelectorAll('.year-card, .stat-card, .project-tile').forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
             });
         });
 
+        document.querySelectorAll('.dropdown-toggle').forEach(function(toggle) {
+            toggle.addEventListener('click', function(e) { e.preventDefault(); this.closest('.dropdown').classList.toggle('open'); });
+        });
         document.addEventListener('click', function(e) {
-            document.querySelectorAll('.dropdown.open').forEach(function(dropdown) {
-                if (!dropdown.contains(e.target)) {
-                    dropdown.classList.remove('open');
-                }
-            });
+            document.querySelectorAll('.dropdown.open').forEach(function(dropdown) { if (!dropdown.contains(e.target)) dropdown.classList.remove('open'); });
+        });
+
+        // 滾動進場特效
+        function initRevealAnimations() {
+            const reveals = document.querySelectorAll('.reveal');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
+
+            reveals.forEach(reveal => observer.observe(reveal));
+        }
+
+        // Navbar 滾動縮細特效
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('topNav');
+            if (window.scrollY > 50) { nav.classList.add('scrolled'); }
+            else { nav.classList.remove('scrolled'); }
+        });
+
+        // 初始化加載
+        window.addEventListener('load', function() {
+            const savedLang = localStorage.getItem('cohl_lang') || 'zh-HK';
+            switchLang(savedLang);
+            initChart();
+            
+            setTimeout(() => {
+                initRevealAnimations();
+            }, 100);
         });
     </script>
 </body>

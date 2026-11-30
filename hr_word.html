@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="title_word">出勤紀錄表</title>
+    <link rel="stylesheet" href="./style.css">
+    <style>
+        .page-wrapper { max-width: 800px; margin: 120px auto 60px; padding: 0 24px; }
+        .glass-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 40px; margin-bottom: 24px; backdrop-filter: blur(20px); }
+        .glass-card label.title { display: block; margin-bottom: 16px; font-weight: 600; font-size: 1.1rem; color: var(--text-main); }
+        
+        .input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+        .input-group span { font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 8px; }
+        
+        input[type="text"], select { 
+            width: 100%; box-sizing: border-box; padding: 14px; 
+            border-radius: var(--radius-md); border: 1px solid var(--border-light); 
+            background: var(--bg-base); color: var(--text-main); font-family: inherit;
+            transition: var(--transition-smooth);
+        }
+        input[type="text"]:focus, select:focus { outline: none; border-color: var(--primary); }
+        
+        .btn-export { 
+            width: 100%; margin-top: 24px; padding: 18px; 
+            background: var(--primary); color: #fff; border: none; 
+            border-radius: var(--radius-pill); font-weight: 600; cursor: pointer; 
+            font-size: 1.1rem; transition: var(--transition-smooth); 
+        }
+        .btn-export:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 4px 12px var(--primary-glow); }
+
+        .theme-switch-container { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
+        .theme-switch { position: relative; display: inline-block; width: 46px; height: 24px; margin: 0; }
+        .theme-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(22px); }
+    </style>
+</head>
+<body>
+    <div class="bg-wrapper"></div>
+    <nav class="top-nav">
+        <a href="./index.html" class="logo"><img src="./cohl-logo.png" alt="COHL"></a>
+        
+        <div class="nav-links">
+            <a href="./index.html" data-i18n="nav_home">主頁</a>
+            <div class="dropdown">
+                <span class="dropdown-toggle active" style="cursor: pointer;"><span data-i18n="nav_hr">人力資源</span> ▾</span>
+                <div class="dropdown-menu">
+                    <a href="./hr_management.html" data-i18n="menu_hr_console">控制台</a>
+                    <a href="./hr_vv.html" data-i18n="menu_hr_vv">維港·灣畔 報更</a>
+                    <a href="./hr_tv.html" data-i18n="menu_hr_tv">維港·雙鑽 報更</a>
+                    <a href="./hr_word.html" data-i18n="menu_hr_word">出勤紀錄</a>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:16px;">
+            <div class="lang-toggle">
+                <button class="active-lang" data-lang="zh-HK" onclick="switchLang('zh-HK')">繁</button>
+                <button data-lang="zh-CN" onclick="switchLang('zh-CN')">简</button>
+                <button data-lang="en" onclick="switchLang('en')">EN</button>
+            </div>
+            <div class="theme-switch-container">
+                <span data-i18n="theme_light">淺色</span>
+                <label class="theme-switch"><input type="checkbox" id="themeToggle"><span class="slider"></span></label>
+                <span data-i18n="theme_dark">深色</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-wrapper">
+        <h2 style="text-align:center; margin-bottom:32px; font-size:2rem; color:var(--text-main);" data-i18n="title_word">📄 出勤紀錄表生成</h2>
+
+        <div class="glass-card">
+            <label class="title" data-i18n="lbl_logo">公司 Logo (只需上載一次)</label>
+            <input type="file" id="logoUpload" accept="image/png, image/jpeg" style="border:none; padding:0; background:transparent; margin-bottom: 16px;">
+            <img id="hrLogoPreview" style="max-width:200px; border-radius:8px; display:none; box-shadow:var(--shadow-sm);">
+
+            <hr style="border-color: var(--border-light); margin: 30px 0;">
+
+            <label class="title" data-i18n="lbl_select_emp">選擇員工</label>
+            <select id="hrEmployeeSelect" onchange="loadEmployeeData()" style="margin-bottom: 24px;">
+            </select>
+
+            <div class="input-group">
+                <div>
+                    <span data-i18n="lbl_position">職位</span>
+                    <input type="text" id="hrPosition" oninput="saveEmployeeData()" placeholder="如: 高級銷售主任">
+                </div>
+                <div>
+                    <span data-i18n="lbl_emp_id">員工編號</span>
+                    <input type="text" id="hrEmpId" oninput="saveEmployeeData()" placeholder="如: 50053152">
+                </div>
+            </div>
+
+            <button class="btn-export" onclick="exportToWord()" data-i18n="btn_export_word">📥 匯出 Word 出勤記錄表 (.doc)</button>
+        </div>
+    </div>
+
+    <script src="./common.js"></script>
+    <script src="./hr_common.js"></script>
+    <script>
+        let savedLogoBase64 = "";
+
+        document.addEventListener('langChanged', () => {
+            populateEmployeeDropdown();
+        });
+
+        window.onload = async () => {
+            await initRoster();
+            savedLogoBase64 = localStorage.getItem('hr_logo_base64');
+            if(savedLogoBase64) { 
+                document.getElementById('hrLogoPreview').src = savedLogoBase64; 
+                document.getElementById('hrLogoPreview').style.display = 'block'; 
+            }
+            populateEmployeeDropdown();
+        };
+
+        document.getElementById('logoUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) { 
+                const reader = new FileReader(); 
+                const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
+                reader.onload = function(evt) { 
+                    savedLogoBase64 = evt.target.result; 
+                    localStorage.setItem('hr_logo_base64', savedLogoBase64); 
+                    document.getElementById('hrLogoPreview').src = savedLogoBase64; 
+                    document.getElementById('hrLogoPreview').style.display = 'block'; 
+                    alert(globalTranslations[lang]['alert_logo_saved']); 
+                }; 
+                reader.readAsDataURL(file); 
+            }
+        });
+
+        function populateEmployeeDropdown() {
+            const select = document.getElementById('hrEmployeeSelect');
+            const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
+            const currentValue = select.value;
+
+            select.innerHTML = `<option value="">${globalTranslations[lang]['ph_select_emp']}</option>`;
+            
+            if (rosterData.length === 0) {
+                select.innerHTML = `<option value="">${globalTranslations[lang]['ph_upload_pdf_first']}</option>`;
+                return;
+            }
+
+            const excludeKeywords = ['銷售', '售樓', '值班表', '值班地點', '星期', '姓名', '員工', '時間', '公司', '現樓', '當值', '早更', '剪報', '月份'];
+            for (let i = 0; i < rosterData.length; i++) {
+                let row = rosterData[i];
+                if (!row || !row[0]) continue;
+                let fullName = String(row[0]).trim();
+                if (!fullName || excludeKeywords.some(kw => fullName.includes(kw)) || fullName.length < 2) continue;
+                let cleanName = fullName.split('(')[0].split('（')[0].trim();
+                if (cleanName && cleanName !== '值班地點' && cleanName !== '星期' && cleanName !== '姓名') {
+                    select.innerHTML += `<option value="${i}">${cleanName}</option>`;
+                }
+            }
+            if (currentValue) select.value = currentValue;
+        }
+
+        function loadEmployeeData() {
+            const select = document.getElementById('hrEmployeeSelect');
+            if (!select.value) return;
+            const name = select.options[select.selectedIndex].text;
+            const saved = localStorage.getItem('hr_data_' + name);
+            if (saved) {
+                const data = JSON.parse(saved);
+                document.getElementById('hrPosition').value = data.position || '';
+                document.getElementById('hrEmpId').value = data.empId || '';
+            } else {
+                document.getElementById('hrPosition').value = '';
+                document.getElementById('hrEmpId').value = '';
+            }
+        }
+
+        function saveEmployeeData() {
+            const select = document.getElementById('hrEmployeeSelect');
+            if (!select.value) return;
+            const name = select.options[select.selectedIndex].text;
+            localStorage.setItem('hr_data_' + name, JSON.stringify({
+                position: document.getElementById('hrPosition').value.trim(),
+                empId: document.getElementById('hrEmpId').value.trim()
+            }));
+        }
+
+        function exportToWord() {
+            const select = document.getElementById('hrEmployeeSelect');
+            const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
+            if (!select.value) { alert(globalTranslations[lang]['alert_no_emp']); return; }
+            
+            const rowIndex = parseInt(select.value);
+            const empName = select.options[select.selectedIndex].text; 
+            const position = document.getElementById('hrPosition').value.trim();
+            const empId = document.getElementById('hrEmpId').value.trim();
+            
+            exportEmployeeToWord(empName, position, empId, rowIndex, savedLogoBase64);
+        }
+    </script>
+</body>
+</html>

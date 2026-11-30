@@ -2,8 +2,8 @@
 <html lang="zh-HK">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#e60012">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0c">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="跑道區成交">
@@ -12,222 +12,369 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <title>跑道區成交 - 報數系統</title>
     <style>
-        .runway-container .upload-box {
-            border: 2px dashed var(--cohl-border);
-            padding: 18px 12px;
+        .runway-wrapper { max-width: 900px; margin: 120px auto 60px; padding: 0 24px; }
+        
+        /* 防止 Navbar 文字變垂直 */
+        .top-nav, .nav-links, .lang-toggle, .theme-switch-container { white-space: nowrap !important; }
+        .top-nav a, .top-nav span, .top-nav button { white-space: nowrap !important; }
+
+        /* 1. 高級毛玻璃卡片 (Glassmorphism) */
+        .card { 
+            background: rgba(255, 255, 255, 0.03) !important; 
+            backdrop-filter: blur(24px) !important; 
+            -webkit-backdrop-filter: blur(24px) !important; 
+            border: 1px solid rgba(255, 255, 255, 0.08) !important; 
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15) !important; 
+            transition: transform 0.3s ease, box-shadow 0.3s ease !important;
+            position: relative;
+            overflow: hidden;
+            border-radius: 16px; 
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        /* 2. 滑鼠跟隨光暈特效 */
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(800px circle at var(--mouse-x, 0) var(--mouse-y, 0), rgba(255,255,255,0.06), transparent 40%);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .card:hover::before { opacity: 1; }
+        .card > * { position: relative; z-index: 1; }
+
+        /* 3. 高質感文字輸入區 */
+        textarea, input[type="file"] {
+            width: 100% !important;
+            box-sizing: border-box;
+            min-height: 120px;
+            resize: none;
+            line-height: 1.6;
+            overflow-y: hidden;
+            transition: all 0.3s ease !important;
+            font-family: monospace;
+            font-size: 0.95rem;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            background: rgba(0, 0, 0, 0.2) !important;
+            color: var(--text-main) !important;
+        }
+        textarea:focus { 
+            outline: none; 
+            border-color: var(--primary, #e60012) !important; 
+            background: rgba(0, 0, 0, 0.3) !important;
+            box-shadow: 0 0 0 4px rgba(230, 0, 18, 0.15) !important; 
+        }
+
+        /* 4. 數據庫上載框 */
+        .upload-box {
+            border: 2px dashed rgba(255, 255, 255, 0.1) !important;
+            padding: 32px;
             text-align: center;
-            background: var(--cohl-editor-bg);
+            background: rgba(0,0,0,0.1) !important;
             transition: all 0.3s ease;
             cursor: pointer;
-            border-radius: 4px;
-        }
-        .runway-container .upload-box:hover {
-            border-color: var(--cohl-red);
-            background: var(--cohl-card-bg);
-        }
-        .runway-container .upload-box label {
-            font-weight: 600;
-            color: var(--cohl-dark);
-            display: block;
-            margin-bottom: 4px;
-            font-size: 13px;
-        }
-        .runway-container .upload-box input[type="file"] {
-            border: none;
-            padding: 0;
-            background: transparent;
-            font-size: 12px;
-            color: var(--cohl-muted);
-            cursor: pointer;
+            border-radius: 8px;
             width: 100%;
+            box-sizing: border-box;
         }
-        .runway-container .upload-box.has-data {
-            border-color: var(--cohl-red);
-            background: rgba(230, 0, 18, 0.03);
+        .upload-box:hover { border-color: var(--primary, #e60012) !important; background: rgba(230,0,18,0.05) !important; }
+        .upload-box.has-data { border-color: var(--success, #10b981) !important; background: rgba(16, 185, 129, 0.05) !important; }
+        .upload-box label { font-weight: 600; color: var(--text-main); display: block; margin-bottom: 12px; font-size: 1rem; cursor: pointer; }
+        .upload-box input[type="file"] { border: none !important; padding: 0; background: transparent !important; font-size: 0.9rem; color: var(--text-muted); cursor: pointer; width: 100%; box-shadow: none !important; }
+        .upload-box input[type="file"]:focus { box-shadow: none !important; }
+
+        /* 5. 狀態標籤與按鈕 */
+        .save-status { font-size: 0.85rem; color: var(--text-muted); padding: 6px 14px; background: rgba(0,0,0,0.2); border-radius: 20px; white-space: nowrap; font-weight: 600; }
+        .save-status.saved { color: #10b981; background: rgba(16, 185, 129, 0.1); }
+        
+        .db-status { font-size: 0.9rem; padding: 14px 16px; border-radius: 8px; margin-top: 12px; margin-bottom: 16px; font-weight: 500; }
+        .db-status.error { color: #ef4444; background: rgba(239, 68, 68, 0.1); border-left: 4px solid #ef4444; }
+        .db-status.success { color: #10b981; background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; }
+        .db-status.warning { color: #f59e0b; background: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b; }
+
+        /* 6. 漸變懸浮按鈕 */
+        .btn { 
+            background: linear-gradient(135deg, var(--primary, #e60012) 0%, #b3000e 100%) !important; 
+            color: #fff; border: none; padding: 16px 24px; border-radius: 30px; font-weight: 600; 
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important; 
+            display: block; width: 100%; margin-top: 16px; font-size: 1rem; box-sizing: border-box; 
+            box-shadow: 0 4px 15px rgba(230, 0, 18, 0.3) !important;
         }
-        .runway-container .save-status {
-            font-size: 12px;
-            color: var(--cohl-muted);
-            padding: 4px 12px;
-            background: var(--cohl-editor-bg);
-            border: 1px solid var(--cohl-border);
-            border-radius: 3px;
-            white-space: nowrap;
-        }
-        .runway-container .save-status.saved {
-            color: #2da44e;
-            border-color: #2da44e;
-        }
-        .runway-container .btn-reset {
-            background: #d9534f;
-            color: white;
-            border: none;
-            padding: 8px 14px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: bold;
-            margin-top: 10px;
-            transition: all 0.3s ease;
-        }
-        .runway-container .btn-reset:hover {
-            background: #c9302c;
-        }
-        .runway-container .btn-fix-db {
-            background: #f0ad4e;
-            color: white;
-            border: none;
-            padding: 8px 14px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: bold;
-            margin-top: 10px;
-            margin-left: 8px;
-            transition: all 0.3s ease;
-        }
-        .runway-container .btn-fix-db:hover {
-            background: #ec971f;
-        }
-        .runway-container .db-status {
-            font-size: 12px;
-            padding: 4px 10px;
-            border-radius: 3px;
-            margin-top: 4px;
-        }
-        .runway-container .db-status.error {
-            color: #d9534f;
-            background: rgba(217, 83, 79, 0.1);
-        }
-        .runway-container .db-status.success {
-            color: #2da44e;
-            background: rgba(45, 164, 78, 0.1);
-        }
-        .runway-container .db-status.warning {
-            color: #f0ad4e;
-            background: rgba(240, 173, 78, 0.1);
-        }
-        @media (max-width: 480px) {
-            .runway-container .upload-box {
-                padding: 14px 10px;
-            }
-            .runway-container .upload-box input[type="file"] {
-                font-size: 14px;
-                padding: 8px 0;
-            }
-            .runway-container .btn-fix-db {
-                margin-left: 0;
-                margin-top: 6px;
-            }
-        }
+        .btn:hover { transform: translateY(-3px) scale(1.01) !important; box-shadow: 0 8px 25px rgba(230, 0, 18, 0.5) !important; }
+
+        .btn-reset { background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%) !important; color: white; border: none; padding: 12px 24px; border-radius: 30px; cursor: pointer; font-size: 0.95rem; font-weight: 600; margin-top: 16px; transition: 0.3s; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3) !important; }
+        .btn-reset:hover { transform: translateY(-3px) scale(1.01) !important; box-shadow: 0 8px 25px rgba(239, 68, 68, 0.5) !important; }
+        
+        .btn-fix-db { background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%) !important; color: white; border: none; padding: 12px 24px; border-radius: 30px; cursor: pointer; font-size: 0.95rem; font-weight: 600; margin-top: 16px; margin-left: 12px; transition: 0.3s; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3) !important; }
+        .btn-fix-db:hover { transform: translateY(-3px) scale(1.01) !important; box-shadow: 0 8px 25px rgba(245, 158, 11, 0.5) !important; }
+
+        /* 7. 藥丸形狀主題切換器 */
+        .theme-switch-container { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-muted, #6b7280); font-weight: 600; }
+        .theme-switch { position: relative; display: inline-block; width: 46px; height: 24px; margin: 0; }
+        .theme-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        input:checked + .slider { background-color: var(--primary, #e60012); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* 8. 捲軸美化 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
     </style>
 </head>
 <body>
 
+    <div class="bg-wrapper"></div>
+
     <nav class="top-nav">
         <a href="./index.html" class="logo">
             <img src="./cohl-logo.png" alt="CHINA OVERSEAS Logo">
-            <span class="logo-text">CHINA OVERSEAS <small>Sales System</small></span>
         </a>
         <div class="nav-links">
-            <a href="./index.html">主頁</a>
+            <a href="./index.html" data-i18n="nav_home">主頁</a>
             <div class="dropdown">
-                <span class="dropdown-toggle">住宅</span>
+                <span class="dropdown-toggle" data-i18n="nav_residential">住宅</span>
                 <div class="dropdown-menu">
-                    <a href="./V1_Sales.html">維港1號</a>
-                    <a href="./VD_Sales.html">維港雙鑽</a>
-                    <a href="./VV_Sales.html">維港灣畔</a>
+                    <a href="./V1_Sales.html" data-i18n="nav_v1">維港1號</a>
+                    <a href="./VD_Sales.html" data-i18n="nav_vd">維港雙鑽</a>
+                    <a href="./VV_Sales.html" data-i18n="nav_vv">維港灣畔</a>
                 </div>
             </div>
             <div class="dropdown">
-                <span class="dropdown-toggle">車位</span>
+                <span class="dropdown-toggle" data-i18n="nav_carpark">車位</span>
                 <div class="dropdown-menu">
-                    <a href="./OVCP_Sales.html">維港1號車位</a>
-                    <a href="./TVCP_Sales.html">維港雙鑽車位</a>
-                    <a href="./VVCP_Sales.html">維港灣畔車位</a>
+                    <a href="./OVCP_Sales.html" data-i18n="nav_ovcp">維港1號車位</a>
+                    <a href="./TVCP_Sales.html" data-i18n="nav_tvcp">維港雙鑽車位</a>
+                    <a href="./VVCP_Sales.html" data-i18n="nav_vvcp">維港灣畔車位</a>
                 </div>
             </div>
-            <div class="dropdown open">
-                <span class="dropdown-toggle">使用小工具</span>
+            <div class="dropdown">
+                <span class="dropdown-toggle" data-i18n="nav_tools">使用小工具</span>
                 <div class="dropdown-menu">
-                    <a href="./runway_report.html" class="active-drop">📊 報每日跑道區成交</a>
+                    <a href="./runway_report.html" class="active-drop" data-i18n="nav_runway">報每日跑道區成交</a>
                 </div>
             </div>
-            <a href="./hr_management.html">人力資源</a>
+            <a href="./hr_management.html" data-i18n="nav_hr">人力資源</a>
         </div>
-        <div class="lang-toggle">
-            <button class="active-lang" data-lang="zh-HK" onclick="switchLang('zh-HK')">繁</button>
-            <button data-lang="zh-CN" onclick="switchLang('zh-CN')">简</button>
-            <button data-lang="en" onclick="switchLang('en')">EN</button>
+        <div style="display:flex; align-items:center; gap:16px;">
+            <div class="lang-toggle">
+                <button class="active-lang" data-lang="zh-HK" onclick="switchLang('zh-HK')">繁</button>
+                <button data-lang="zh-CN" onclick="switchLang('zh-CN')">简</button>
+                <button data-lang="en" onclick="switchLang('en')">EN</button>
+            </div>
+            
+            <div class="theme-switch-container">
+                <span data-i18n="theme_light">淺色</span>
+                <label class="theme-switch">
+                    <input type="checkbox" id="themeToggle">
+                    <span class="slider"></span>
+                </label>
+                <span data-i18n="theme_dark">深色</span>
+            </div>
         </div>
-        <button class="theme-toggle" id="themeToggle" aria-label="切換深色模式">
-            <span id="themeIcon">🌙</span>
-            <span class="toggle-label" id="themeLabel">深色</span>
-        </button>
     </nav>
 
-    <div class="runway-container">
-        <h2>📊 跑道區成交過濾器</h2>
+    <div class="runway-wrapper">
+        <h2 style="text-align:center; font-size:2rem; margin-bottom:32px; font-weight:700; color:var(--text-main); letter-spacing:-0.5px;" data-i18n="runway_title">跑道區成交過濾器</h2>
 
         <div class="card">
-            <div class="section-title">
-                <span>📂 Flat Mix 數據庫</span>
-                <span class="save-status" id="flatMixStatus">📎 未上傳</span>
+            <div class="section-title" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <span style="font-weight:600; font-size:1.1rem;" data-i18n="runway_db_title">Flat Mix 數據庫</span>
+                <span class="save-status" id="flatMixStatus" data-i18n="status_not_uploaded">未上傳</span>
             </div>
-            <div id="dbStatus" class="db-status warning">⏳ 檢查數據庫狀態...</div>
+            <div id="dbStatus" class="db-status warning" data-i18n="status_checking">檢查數據庫狀態...</div>
             <div class="upload-box" id="flatMixUploadBox">
-                <label>首次設定：上載跑道區 Flat Mix Excel</label>
+                <label data-i18n="upload_label">首次設定：上載跑道區 Flat Mix Excel</label>
                 <input type="file" id="flatMixFile" accept=".xlsx, .xls">
             </div>
-            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
-                <button class="btn-reset" id="resetFlatMixBtn" onclick="resetFlatMix()" style="display:none;">🔄 清除數據重新上載</button>
-                <button class="btn-fix-db" onclick="fixDatabase()">🔧 修復數據庫</button>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button class="btn-reset" id="resetFlatMixBtn" onclick="resetFlatMix()" style="display:none;" data-i18n="btn_reset_data">清除數據重新上載</button>
+                <button class="btn-fix-db" onclick="fixDatabase()" data-i18n="btn_fix_db">修復數據庫</button>
             </div>
-            <div id="flatMixError" style="color:#d9534f; font-size:0.8em; margin-top:6px; display:none;"></div>
+            <div id="flatMixError" style="color:var(--danger); font-size:0.9em; margin-top:12px; display:none;"></div>
         </div>
 
         <div class="card">
-            <div class="section-title">
-                <span>📝 貼上代理 WhatsApp 原始成交訊息</span>
-            </div>
-            <textarea id="rawTransactions" style="height: 150px;" placeholder="請在此貼上完整訊息..."></textarea>
-            <button class="btn" style="margin-top:10px;" onclick="filterTransactions()">🔍 立即過濾跑道區成交</button>
+            <div class="section-title" style="margin-bottom:20px; font-weight:600; font-size:1.1rem;" data-i18n="runway_input_title">貼上代理 WhatsApp 原始成交訊息</div>
+            <textarea id="rawTransactions" data-i18n-placeholder="ph_input" placeholder="請在此貼上完整訊息..." oninput="autoResize(this)"></textarea>
+            <button class="btn" onclick="filterTransactions()" data-i18n="btn_filter">立即過濾跑道區成交</button>
         </div>
 
         <div class="card">
-            <div class="section-title">
-                <span>✅ 過濾結果（已自動重算並優先完美配對）</span>
-            </div>
-            <textarea id="filteredTransactions" class="result-area" readonly placeholder="過濾後的結果會在此顯示..."></textarea>
-            <button class="btn" style="margin-top:10px;" onclick="copyToClipboard('filteredTransactions')">📋 複製結果</button>
+            <div class="section-title" style="margin-bottom:20px; font-weight:600; font-size:1.1rem;" data-i18n="runway_output_title">過濾結果（已自動重算並優先完美配對）</div>
+            <textarea id="filteredTransactions" class="result-area" readonly data-i18n-placeholder="ph_output" placeholder="過濾後的結果會在此顯示..."></textarea>
+            <button class="btn" onclick="copyToClipboard('filteredTransactions')" data-i18n="btn_copy">複製結果</button>
+        </div>
+
+        <div class="card" style="border-top: 4px solid var(--primary);">
+            <div class="section-title" style="margin-bottom:20px; font-weight:600; font-size:1.1rem; color: var(--text-main);">Day End 總結 (供發送 Group)</div>
+            <textarea id="summaryText" class="result-area" readonly placeholder="點擊上方「立即過濾」後，這裡會自動生成總結..."></textarea>
+            <button class="btn" onclick="copyToClipboard('summaryText')">複製總結</button>
         </div>
     </div>
 
-    <footer class="footer" style="margin-top:20px;">
-        <div class="footer-inner">
-            <div class="footer-links">
-                <a href="./index.html">主頁</a>
-                <a href="https://www.cohl.com/en/" target="_blank">官方網站</a>
-            </div>
-            <div class="footer-copy">© 2026 CHINA OVERSEAS HOLDINGS LIMITED.</div>
-        </div>
-    </footer>
-
     <script>
-        // ==========================================
-        // IndexedDB - 統一管理
-        // ==========================================
+        const translations = {
+            'zh-HK': {
+                'nav_home': '主頁', 'nav_residential': '住宅', 'nav_carpark': '車位', 'nav_tools': '使用小工具', 'nav_runway': '報每日跑道區成交', 'nav_hr': '人力資源',
+                'nav_v1': '維港1號', 'nav_vd': '維港雙鑽', 'nav_vv': '維港灣畔',
+                'nav_ovcp': '維港1號車位', 'nav_tvcp': '維港雙鑽車位', 'nav_vvcp': '維港灣畔車位',
+                'theme_light': '淺色', 'theme_dark': '深色',
+                'runway_title': '跑道區成交過濾器',
+                'runway_db_title': 'Flat Mix 數據庫',
+                'runway_input_title': '貼上代理 WhatsApp 原始成交訊息',
+                'runway_output_title': '過濾結果（已自動重算並優先完美配對）',
+                'status_not_uploaded': '未上傳',
+                'status_checking': '檢查數據庫狀態...',
+                'status_db_ok': '數據庫狀態正常 (FlatMixStore 已就緒)',
+                'status_db_missing': 'FlatMixStore 不存在，請點擊「修復數據庫」',
+                'status_db_error': '數據庫錯誤: ',
+                'status_loaded': '已載入 {count} 筆數據',
+                'status_processing': '處理中...',
+                'status_format_error': '格式錯誤',
+                'status_read_error': '讀取失敗',
+                'upload_label': '首次設定：上載跑道區 Flat Mix Excel',
+                'btn_reset_data': '清除數據重新上載',
+                'btn_fix_db': '修復數據庫',
+                'btn_filter': '立即過濾跑道區成交',
+                'btn_copy': '複製結果',
+                'ph_input': '請在此貼上完整訊息...',
+                'ph_output': '過濾後的結果會在此顯示...'
+            },
+            'zh-CN': {
+                'nav_home': '主页', 'nav_residential': '住宅', 'nav_carpark': '车位', 'nav_tools': '使用小工具', 'nav_runway': '报每日跑道区成交', 'nav_hr': '人力资源',
+                'nav_v1': '维港1号', 'nav_vd': '维港双钻', 'nav_vv': '维港湾畔',
+                'nav_ovcp': '维港1号车位', 'nav_tvcp': '维港双钻车位', 'nav_vvcp': '维港湾畔车位',
+                'theme_light': '浅色', 'theme_dark': '深色',
+                'runway_title': '跑道区成交过滤器',
+                'runway_db_title': 'Flat Mix 数据库',
+                'runway_input_title': '贴上代理 WhatsApp 原始成交信息',
+                'runway_output_title': '过滤结果（已自动重算并优先完美配对）',
+                'status_not_uploaded': '未上传',
+                'status_checking': '检查数据库状态...',
+                'status_db_ok': '数据库状态正常 (FlatMixStore 已就绪)',
+                'status_db_missing': 'FlatMixStore 不存在，请点击「修复数据库」',
+                'status_db_error': '数据库错误: ',
+                'status_loaded': '已载入 {count} 笔数据',
+                'status_processing': '处理中...',
+                'status_format_error': '格式错误',
+                'status_read_error': '读取失败',
+                'upload_label': '首次设定：上载跑道区 Flat Mix Excel',
+                'btn_reset_data': '清除数据重新上载',
+                'btn_fix_db': '修复数据库',
+                'btn_filter': '立即过滤跑道区成交',
+                'btn_copy': '复制结果',
+                'ph_input': '请在此贴上完整信息...',
+                'ph_output': '过滤后的结果会在此显示...'
+            },
+            'en': {
+                'nav_home': 'Home', 'nav_residential': 'Residential', 'nav_carpark': 'Carpark', 'nav_tools': 'Tools', 'nav_runway': 'Daily Runway Transactions', 'nav_hr': 'HR',
+                'nav_v1': 'One Victoria', 'nav_vd': 'Twin Victoria', 'nav_vv': 'Victoria Voyage',
+                'nav_ovcp': 'One Victoria Carpark', 'nav_tvcp': 'Twin Victoria Carpark', 'nav_vvcp': 'Victoria Voyage Carpark',
+                'theme_light': 'Light', 'theme_dark': 'Dark',
+                'runway_title': 'Runway Transactions Filter',
+                'runway_db_title': 'Flat Mix Database',
+                'runway_input_title': 'Paste Agent WhatsApp Transactions',
+                'runway_output_title': 'Filtered Results (Auto-recalculated)',
+                'status_not_uploaded': 'Not Uploaded',
+                'status_checking': 'Checking DB status...',
+                'status_db_ok': 'DB status normal (FlatMixStore ready)',
+                'status_db_missing': 'FlatMixStore missing, click "Fix Database"',
+                'status_db_error': 'DB Error: ',
+                'status_loaded': 'Loaded {count} records',
+                'status_processing': 'Processing...',
+                'status_format_error': 'Format Error',
+                'status_read_error': 'Read Error',
+                'upload_label': 'Initial Setup: Upload Runway Flat Mix Excel',
+                'btn_reset_data': 'Clear Data & Re-upload',
+                'btn_fix_db': 'Fix Database',
+                'btn_filter': 'Filter Transactions Now',
+                'btn_copy': 'Copy Results',
+                'ph_input': 'Paste full message here...',
+                'ph_output': 'Filtered results will appear here...'
+            }
+        };
+
+        let currentDbStatus = 'checking'; 
+        let currentDbErrorMsg = '';
+
+        function refreshUIStatus() {
+            const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
+            const t = translations[lang];
+            
+            if (flatMixData.length > 0) {
+                updateUploadStatus(t['status_loaded'].replace('{count}', flatMixData.length), true);
+                document.getElementById('flatMixUploadBox').style.display = 'none';
+                document.getElementById('resetFlatMixBtn').style.display = 'inline-block';
+            } else {
+                updateUploadStatus(t['status_not_uploaded'], false);
+                document.getElementById('flatMixUploadBox').style.display = 'block';
+                document.getElementById('resetFlatMixBtn').style.display = 'none';
+            }
+
+            const statusEl = document.getElementById('dbStatus');
+            if (currentDbStatus === 'ok') {
+                statusEl.textContent = t['status_db_ok'];
+                statusEl.className = 'db-status success';
+            } else if (currentDbStatus === 'missing') {
+                statusEl.textContent = t['status_db_missing'];
+                statusEl.className = 'db-status warning';
+            } else if (currentDbStatus === 'error') {
+                statusEl.textContent = t['status_db_error'] + currentDbErrorMsg;
+                statusEl.className = 'db-status error';
+            }
+        }
+
+        window.switchLang = function(lang) {
+            localStorage.setItem('cohl_lang', lang);
+            document.querySelectorAll('.lang-toggle button').forEach(btn => {
+                btn.classList.toggle('active-lang', btn.dataset.lang === lang);
+            });
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.dataset.i18n;
+                if (translations[lang] && translations[lang][key]) {
+                    el.textContent = translations[lang][key];
+                }
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.dataset.i18nPlaceholder;
+                if (translations[lang] && translations[lang][key]) {
+                    el.placeholder = translations[lang][key];
+                }
+            });
+            refreshUIStatus();
+        };
+
+        function autoResize(el) {
+            if(!el) return;
+            el.style.height = 'auto';
+            el.style.height = (el.scrollHeight + 5) + 'px';
+        }
+
         const DB_NAME = "ColiAppDB";
         const STORE_FLATMIX = "FlatMixStore";
-        const DB_VERSION = 5;
+        const STORE_ROSTER = "RosterStore";
+        const DB_VERSION = 6;
 
         function openDB() {
             return new Promise((resolve, reject) => {
                 const req = indexedDB.open(DB_NAME, DB_VERSION);
                 req.onupgradeneeded = (e) => {
                     const db = e.target.result;
+                    // 缺乜建乜，唔假設一次建齊，避免同 common.js 順序衝突
                     if (!db.objectStoreNames.contains(STORE_FLATMIX)) {
                         db.createObjectStore(STORE_FLATMIX, { keyPath: "id" });
+                    }
+                    if (!db.objectStoreNames.contains(STORE_ROSTER)) {
+                        db.createObjectStore(STORE_ROSTER, { keyPath: "id" });
                     }
                 };
                 req.onsuccess = (e) => resolve(e.target.result);
@@ -245,10 +392,7 @@
                     tx.oncomplete = () => { db.close(); resolve(); };
                     tx.onerror = () => { db.close(); reject(tx.error); };
                 });
-            } catch(e) {
-                console.error("DB Save Error", e);
-                throw e;
-            }
+            } catch(e) { console.error("DB Save Error", e); throw e; }
         }
 
         async function loadDataFromDB(storeName, dataId) {
@@ -261,28 +405,24 @@
                     req.onsuccess = () => { db.close(); resolve(req.result ? req.result.data : null); };
                     req.onerror = () => { db.close(); reject(req.error); };
                 });
-            } catch(e) {
-                console.error("DB Load Error", e);
-                return null;
-            }
+            } catch(e) { console.error("DB Load Error", e); return null; }
         }
 
         async function checkDBStatus() {
-            const statusEl = document.getElementById('dbStatus');
             try {
                 const db = await openDB();
                 if (db.objectStoreNames.contains(STORE_FLATMIX)) {
-                    statusEl.textContent = '✅ 數據庫狀態正常 (FlatMixStore 已就緒)';
-                    statusEl.className = 'db-status success';
+                    currentDbStatus = 'ok';
                 } else {
-                    statusEl.textContent = '⚠️ FlatMixStore 不存在，請點擊「修復數據庫」';
-                    statusEl.className = 'db-status warning';
+                    currentDbStatus = 'missing';
                 }
                 db.close();
+                refreshUIStatus();
                 return true;
             } catch (e) {
-                statusEl.textContent = '❌ 數據庫錯誤: ' + e.message;
-                statusEl.className = 'db-status error';
+                currentDbStatus = 'error';
+                currentDbErrorMsg = e.message;
+                refreshUIStatus();
                 return false;
             }
         }
@@ -290,9 +430,8 @@
         async function fixDatabase() {
             if (!confirm("此操作將刪除所有 Flat Mix 數據並重建數據庫，確定繼續嗎？（更表數據不會受影響）")) return;
             
-            const statusEl = document.getElementById('dbStatus');
-            statusEl.textContent = '⏳ 正在修復數據庫...';
-            statusEl.className = 'db-status warning';
+            currentDbStatus = 'checking';
+            refreshUIStatus();
             
             try {
                 const db = await openDB();
@@ -304,27 +443,20 @@
                 db.close();
                 
                 flatMixData = [];
-                document.getElementById('flatMixUploadBox').style.display = 'block';
-                document.getElementById('resetFlatMixBtn').style.display = 'none';
-                document.getElementById('flatMixStatus').textContent = '📎 未上傳';
-                document.getElementById('flatMixStatus').className = 'save-status';
                 document.getElementById('flatMixFile').value = '';
                 document.getElementById('flatMixError').style.display = 'none';
                 
-                statusEl.textContent = '✅ Flat Mix 數據已清除！請重新上載';
-                statusEl.className = 'db-status success';
-                alert('✅ Flat Mix 數據已清除！請重新上載 Excel。');
+                await checkDBStatus();
+                alert('數據已清除，請重新上載 Excel。');
                 
             } catch (e) {
-                statusEl.textContent = '❌ 修復失敗: ' + e.message;
-                statusEl.className = 'db-status error';
-                alert('❌ 修復失敗，請嘗試清除瀏覽器數據。\n錯誤: ' + e.message);
+                currentDbStatus = 'error';
+                currentDbErrorMsg = e.message;
+                refreshUIStatus();
+                alert('修復失敗: ' + e.message);
             }
         }
 
-        // ==========================================
-        // 核心邏輯
-        // ==========================================
         let flatMixData = [];
 
         function updateUploadStatus(message, isSaved) {
@@ -338,11 +470,8 @@
         async function resetFlatMix() {
             if (confirm("確定要清除現有 Flat Mix 數據並重新上載嗎？（更表數據不會受影響）")) {
                 flatMixData = [];
-                document.getElementById('flatMixUploadBox').style.display = 'block';
-                document.getElementById('resetFlatMixBtn').style.display = 'none';
-                updateUploadStatus('📎 未上傳', false);
-                document.getElementById('flatMixError').style.display = 'none';
                 document.getElementById('flatMixFile').value = '';
+                document.getElementById('flatMixError').style.display = 'none';
                 
                 try {
                     const db = await openDB();
@@ -350,36 +479,55 @@
                         const tx = db.transaction([STORE_FLATMIX], "readwrite");
                         tx.objectStore(STORE_FLATMIX).delete("flatMixData");
                         tx.oncomplete = () => { db.close(); };
-                    } else {
-                        db.close();
-                    }
+                    } else { db.close(); }
                 } catch(e) {}
-                
-                checkDBStatus();
+                await checkDBStatus();
             }
         }
 
         window.onload = async function() {
+            const savedLang = localStorage.getItem('cohl_lang') || 'zh-HK';
+            switchLang(savedLang);
+
+            const toggle = document.getElementById('themeToggle');
+            const html = document.documentElement;
+            const isDark = localStorage.getItem('cohl-theme') !== 'light';
+            if (isDark) { html.setAttribute('data-theme', 'dark'); toggle.checked = true; }
+            else { html.setAttribute('data-theme', 'light'); toggle.checked = false; }
+
+            toggle.addEventListener('change', function() {
+                if (this.checked) { html.setAttribute('data-theme', 'dark'); localStorage.setItem('cohl-theme', 'dark'); }
+                else { html.setAttribute('data-theme', 'light'); localStorage.setItem('cohl-theme', 'light'); }
+            });
+
             await checkDBStatus();
             
             try {
                 const saved = await loadDataFromDB(STORE_FLATMIX, "flatMixData");
                 if (saved && saved.length > 0) {
                     flatMixData = saved;
-                    updateUploadStatus('✅ 已載入 ' + flatMixData.length + ' 筆數據', true);
-                    document.getElementById('flatMixUploadBox').style.display = 'none';
-                    document.getElementById('resetFlatMixBtn').style.display = 'inline-block';
-                } else {
-                    updateUploadStatus('📎 未上傳', false);
                 }
             } catch(e) {
-                updateUploadStatus('⚠️ 讀取失敗，請點擊「修復數據庫」後重新上載', false);
-                document.getElementById('flatMixError').textContent = '錯誤: ' + e.message;
+                document.getElementById('flatMixError').textContent = 'Error: ' + e.message;
                 document.getElementById('flatMixError').style.display = 'block';
             }
+            refreshUIStatus();
 
-            const savedLang = localStorage.getItem('cohl_lang') || 'zh-HK';
-            switchLang(savedLang);
+            document.querySelectorAll('.dropdown-toggle').forEach(function(t) {
+                t.addEventListener('click', function(e) { e.preventDefault(); this.closest('.dropdown').classList.toggle('open'); });
+            });
+            document.addEventListener('click', function(e) {
+                document.querySelectorAll('.dropdown.open').forEach(function(d) { if (!d.contains(e.target)) d.classList.remove('open'); });
+            });
+
+            // 卡片滑鼠光暈特效
+            document.querySelectorAll('.card').forEach(card => {
+                card.addEventListener('mousemove', e => {
+                    const rect = card.getBoundingClientRect();
+                    card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                    card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+                });
+            });
         };
 
         document.getElementById('flatMixFile').addEventListener('change', function(e) {
@@ -401,7 +549,8 @@
             }
 
             const reader = new FileReader();
-            updateUploadStatus('🔄 處理中...', false);
+            const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
+            updateUploadStatus(translations[lang]['status_processing'], false);
 
             reader.onload = async function(e) {
                 try {
@@ -409,28 +558,23 @@
                     flatMixData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {header: 1});
                     await saveDataToDB(STORE_FLATMIX, "flatMixData", flatMixData);
                     
-                    updateUploadStatus('✅ 已載入 ' + flatMixData.length + ' 筆數據', true);
-                    document.getElementById('flatMixUploadBox').style.display = 'none';
-                    document.getElementById('resetFlatMixBtn').style.display = 'inline-block';
+                    refreshUIStatus();
                     checkDBStatus();
-                    alert('✅ Flat Mix 數據上載成功！');
+                    alert('上載成功！');
                 } catch(err) {
-                    updateUploadStatus('❌ 格式錯誤', false);
+                    updateUploadStatus(translations[lang]['status_format_error'], false);
                     errorEl.textContent = '❌ ' + err.message;
                     errorEl.style.display = 'block';
                 }
             };
             reader.onerror = function() {
-                updateUploadStatus('❌ 讀取失敗', false);
+                updateUploadStatus(translations[lang]['status_read_error'], false);
                 errorEl.textContent = '❌ 無法讀取檔案，請確認檔案是否損毀';
                 errorEl.style.display = 'block';
             };
             reader.readAsArrayBuffer(file);
         });
 
-        // ==========================================
-        // 跑道區成交過濾（完整保留）
-        // ==========================================
         const RUNWAY_KEYWORDS = {
             "維港1號": "OV", "維港一號": "OV",
             "啟德海灣": "KTM", "啟德海灣(I)": "KTM", "啟德海灣(II)": "KTM",
@@ -447,6 +591,23 @@
             "維港．灣畔": "VV", "維港·灣畔": "VV", "維港‧灣畔": "VV", "維港灣畔": "VV",
             "VICTORIABLOSSOM": "VB"
         };
+
+        function getDisplayProjectName(name) {
+            let upper = name.toUpperCase();
+            if (upper.includes('啟德海灣')) return '啟德海灣';
+            if (upper.includes('DOUBLECOAST') || upper.includes('DOUBLE COAST')) return 'Double Coast';
+            if (upper.includes('柏蔚森')) return '柏蔚森';
+            if (upper.includes('MIAMIQUAY') || upper.includes('MIAMI QUAY')) return 'Miami Quay';
+            if (upper.includes('維港1號') || upper.includes('維港一號')) return '維港1號';
+            if (upper.includes('雙鑽')) return '維港·雙鑽';
+            if (upper.includes('天璽')) return '天璽·海';
+            if (upper.includes('天瀧')) return '天瀧';
+            if (upper.includes('澐璟')) return '澐璟';
+            if (upper.includes('灣畔')) return '維港·灣畔';
+            if (upper.includes('VICTORIABLOSSOM')) return 'VICTORIA BLOSSOM';
+            
+            return name.replace(/\(.*?\)|（.*?）/g, '').replace(/\*+/g, '').trim();
+        }
 
         function normalizeUnit(s) {
             s = s.toUpperCase().replace(/\s+/g, '');
@@ -498,24 +659,30 @@
             }
             
             if (flatMixData.length === 0) {
-                alert("⚠️ 請先上載 Flat Mix Excel！");
+                alert("請先上載 Flat Mix Excel！");
                 return;
             }
 
             const separator = "🔸🔹🔸🔹🔸🔹";
             const blocks = rawText.split(/🔸🔹🔸🔹🔸🔹/);
             if (blocks.length < 2) {
-                alert("未能偵測到分隔線(🔸🔹🔸🔹🔸🔹)，請確保貼上完整訊息。");
+                alert("未能偵測到分隔線，請確保貼上完整訊息。");
                 return;
             }
 
             const header = blocks.shift();
             let dateStr = "今日";
             const dateMatch = header.match(/(.*?)(一手市場成交|一手成交).*?[:：]\s*\(\d+\)/) || header.match(/(.*?)(一手市場成交|一手成交)/);
-            if (dateMatch) { dateStr = dateMatch[1].trim(); }
+            
+            if (dateMatch) { 
+                dateStr = dateMatch[1].replace(/^\*+|\*+$/g, '').trim(); 
+            }
 
             let validBlocks = [];
             let totalCount = 0;
+            
+            let projectCounts = {};
+            let projectOrder = [];
 
             blocks.forEach(block => {
                 if (!block.trim()) return;
@@ -576,6 +743,13 @@
                     let finalProjCount = projectUnitCount > 0 ? projectUnitCount : origCount;
                     totalCount += finalProjCount;
 
+                    let cleanName = getDisplayProjectName(projLine);
+                    if (!projectCounts[cleanName]) {
+                        projectCounts[cleanName] = 0;
+                        projectOrder.push(cleanName);
+                    }
+                    projectCounts[cleanName] += finalProjCount;
+
                     let newProjLine = projLine;
                     if (projLine.match(/[:：]\s*\d+/)) {
                         newProjLine = projLine.replace(/([:：]\s*)\d+/, `$1${finalProjCount}`);
@@ -597,121 +771,48 @@
                 }
             });
 
-            let finalText = `${dateStr}一手跑道區成交：(${totalCount})\n${separator}\n`;
+            let finalText = `*${dateStr}一手跑道區成交：(${totalCount})*\n${separator}\n`;
             finalText += validBlocks.join(`\n${separator}\n`);
             if (validBlocks.length > 0) { finalText += `\n${separator}`; }
 
-            document.getElementById('filteredTransactions').value = finalText;
+            const resultEl = document.getElementById('filteredTransactions');
+            resultEl.value = finalText;
+            autoResize(resultEl);
+
+            if (totalCount > 0) {
+                let dateOnly = dateStr.replace(/\(.*?\)/g, '').trim();
+                let summaryLines = [`截至 19:00，今天 (${dateOnly}) 啟德跑道區暫成交${totalCount}宗，項目如下：\n`];
+                
+                projectOrder.forEach(proj => {
+                    summaryLines.push(`${proj}：${projectCounts[proj]}宗`);
+                });
+                
+                const summaryEl = document.getElementById('summaryText');
+                summaryEl.value = summaryLines.join('\n');
+                autoResize(summaryEl);
+            } else {
+                const summaryEl = document.getElementById('summaryText');
+                summaryEl.value = "沒有偵測到跑道區成交。";
+                autoResize(summaryEl);
+            }
         }
 
-        // ===== 複製功能 =====
         async function copyToClipboard(elementId) {
             const t = document.getElementById(elementId);
-            if (!t.value || t.value.includes("請先上載") || t.value.includes("過濾後的結果")) {
+            if (!t.value) {
                 alert("未能複製空內容");
                 return;
             }
             try {
                 await navigator.clipboard.writeText(t.value);
-                alert("✅ 已複製");
+                alert("已複製");
             } catch (err) {
                 t.select();
                 t.setSelectionRange(0, 99999);
                 document.execCommand('copy');
-                alert("✅ 已複製 (備用方式)");
+                alert("已複製 (備用方式)");
             }
         }
-
-        // ==========================================
-        // 語言切換
-        // ==========================================
-        const translations = {
-            'zh-HK': {
-                'nav_home': '主頁','nav_residential': '住宅','nav_carpark': '車位','nav_tools': '使用小工具','nav_runway': '📊 報每日跑道區成交','nav_hr': '人力資源',
-                'nav_v1': '維港1號','nav_vd': '維港雙鑽','nav_vv': '維港灣畔',
-                'nav_ovcp': '維港1號車位','nav_tvcp': '維港雙鑽車位','nav_vvcp': '維港灣畔車位',
-                'footer_home': '主頁','footer_website': '官方網站'
-            },
-            'zh-CN': {
-                'nav_home': '主页','nav_residential': '住宅','nav_carpark': '车位','nav_tools': '使用小工具','nav_runway': '📊 报每日跑道区成交','nav_hr': '人力资源',
-                'nav_v1': '维港1号','nav_vd': '维港双钻','nav_vv': '维港湾畔',
-                'nav_ovcp': '维港1号车位','nav_tvcp': '维港双钻车位','nav_vvcp': '维港湾畔车位',
-                'footer_home': '主页','footer_website': '官方网站'
-            },
-            'en': {
-                'nav_home': 'Home','nav_residential': 'Residential','nav_carpark': 'Carpark','nav_tools': 'Tools','nav_runway': '📊 Daily Runway Transactions','nav_hr': 'HR',
-                'nav_v1': 'One Victoria','nav_vd': 'Twin Victoria','nav_vv': 'Victoria Voyage',
-                'nav_ovcp': 'One Victoria Carpark','nav_tvcp': 'Twin Victoria Carpark','nav_vvcp': 'Victoria Voyage Carpark',
-                'footer_home': 'Home','footer_website': 'Official Website'
-            }
-        };
-
-        function switchLang(lang) {
-            localStorage.setItem('cohl_lang', lang);
-            document.querySelectorAll('.lang-toggle button').forEach(btn => {
-                btn.classList.toggle('active-lang', btn.dataset.lang === lang);
-            });
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.dataset.i18n;
-                if (translations[lang] && translations[lang][key]) {
-                    el.textContent = translations[lang][key];
-                }
-            });
-        }
-
-        // ==========================================
-        // Dark Mode & 下拉菜單
-        // ==========================================
-        (function() {
-            const toggle = document.getElementById('themeToggle');
-            const icon = document.getElementById('themeIcon');
-            const label = document.getElementById('themeLabel');
-            const html = document.documentElement;
-
-            const savedTheme = localStorage.getItem('cohl-theme');
-            if (savedTheme === 'dark') {
-                html.setAttribute('data-theme', 'dark');
-                icon.textContent = '☀️';
-                label.textContent = '淺色';
-            }
-
-            toggle.addEventListener('click', function() {
-                const isDark = html.getAttribute('data-theme') === 'dark';
-                if (isDark) {
-                    html.removeAttribute('data-theme');
-                    localStorage.setItem('cohl-theme', 'light');
-                    icon.textContent = '🌙';
-                    label.textContent = '深色';
-                } else {
-                    html.setAttribute('data-theme', 'dark');
-                    localStorage.setItem('cohl-theme', 'dark');
-                    icon.textContent = '☀️';
-                    label.textContent = '淺色';
-                }
-            });
-        })();
-
-        document.querySelectorAll('.dropdown-toggle').forEach(function(toggle) {
-            toggle.addEventListener('click', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                var parent = this.closest('.dropdown');
-                if (parent) {
-                    document.querySelectorAll('.dropdown.open').forEach(function(d) {
-                        if (d !== parent) d.classList.remove('open');
-                    });
-                    parent.classList.toggle('open');
-                }
-            });
-        });
-
-        document.addEventListener('click', function(e) {
-            document.querySelectorAll('.dropdown.open').forEach(function(dropdown) {
-                if (!dropdown.contains(e.target)) {
-                    dropdown.classList.remove('open');
-                }
-            });
-        });
     </script>
 </body>
 </html>

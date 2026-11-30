@@ -2,26 +2,111 @@
 <html lang="zh-HK">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#e60012">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0c">
     <title>維港1號 - 銷售報數系統</title>
     <link rel="manifest" href="./manifest.json">
     <link rel="stylesheet" href="./style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
+        .page-wrapper { max-width: 900px; margin: 120px auto 60px; padding: 0 24px; }
+        
+        /* 防止 Navbar 文字變垂直 */
+        .top-nav, .nav-links, .lang-toggle, .theme-switch-container { white-space: nowrap !important; }
+        .top-nav a, .top-nav span, .top-nav button { white-space: nowrap !important; }
+
+        /* Hero Header 高級感 */
         .hero-header {
-            background-image: 
-                linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.1) 55%, transparent 85%),
-                url('維港1號.jpg');
+            background-image: linear-gradient(to top, rgba(10,10,12,0.85) 0%, rgba(10,10,12,0.3) 100%), url('維港1號.jpg');
+            background-size: cover; background-position: center;
+            border-radius: 16px; padding: 60px 40px; margin-bottom: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative; overflow: hidden;
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.5);
         }
+        .hero-header h1 { font-size: 2.5rem; font-weight: 700; margin-bottom: 8px; color: #fff; letter-spacing: -0.5px; }
+        .hero-header small { font-size: 1.2rem; font-weight: 400; opacity: 0.8; }
+        .project-tag { display: inline-block; padding: 6px 14px; background: var(--primary, #e60012); color: #fff; border-radius: 20px; font-size: 0.75rem; font-weight: 700; margin-bottom: 16px; letter-spacing: 1px; }
+        .save-indicator { font-size: 0.9rem; color: #10b981; font-weight: 600; margin-top: 12px; }
+        
+        /* 毛玻璃卡片 */
+        .card { 
+            background: rgba(255, 255, 255, 0.03) !important; 
+            backdrop-filter: blur(24px) !important; 
+            -webkit-backdrop-filter: blur(24px) !important; 
+            border: 1px solid rgba(255, 255, 255, 0.08) !important; 
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15) !important; 
+            transition: transform 0.3s ease, box-shadow 0.3s ease !important;
+            position: relative;
+            overflow: hidden;
+            border-radius: 16px; padding: 32px; margin-bottom: 24px;
+        }
+        
+        /* 滑鼠光暈 */
+        .card::before {
+            content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(800px circle at var(--mouse-x, 0) var(--mouse-y, 0), rgba(255,255,255,0.06), transparent 40%);
+            opacity: 0; transition: opacity 0.5s ease; pointer-events: none; z-index: 0;
+        }
+        .card:hover::before { opacity: 1; }
+        .card > * { position: relative; z-index: 1; }
+
+        .editor-row { background: rgba(0,0,0,0.1); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+        .editor-row b { display: block; margin-bottom: 16px; color: var(--primary, #e60012); font-size: 1.1rem; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        
+        /* 高質感輸入框 */
+        input[type="text"], input[type="number"], select, textarea {
+            width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 8px; 
+            background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.1); 
+            color: var(--text-main, #1f2937); font-family: inherit; font-size: 0.95rem; transition: all 0.3s ease;
+        }
+        input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus { 
+            border-color: var(--primary, #e60012); background: rgba(0, 0, 0, 0.3); 
+            box-shadow: 0 0 0 4px rgba(230, 0, 18, 0.15); outline: none; 
+        }
+        
+        /* 自動伸縮格仔 */
+        .result-area { overflow: hidden; min-height: 120px; resize: none; font-family: monospace; line-height: 1.6; }
+
+        /* 漸變懸浮按鈕 */
+        .btn { 
+            background: linear-gradient(135deg, var(--primary, #e60012) 0%, #b3000e 100%); 
+            color: #fff; border: none; padding: 14px 24px; border-radius: 30px; font-weight: 600; 
+            cursor: pointer; display: block; width: 100%; text-align: center; margin-bottom: 12px; font-size: 1rem; 
+            box-shadow: 0 4px 15px rgba(230, 0, 18, 0.3); transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .btn:hover { transform: translateY(-3px) scale(1.01); box-shadow: 0 8px 25px rgba(230, 0, 18, 0.5); }
+        
+        .id-mapping { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .custom-new-id { display: flex; gap: 8px; align-items: center; background: rgba(230,0,18,0.1); padding: 8px; border-radius: 8px; border: 1px solid var(--primary); }
+        .custom-new-id input { flex: 1; }
+        
+        .section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; font-weight: 600; font-size: 1.1rem; }
+        .save-status { font-size: 0.85rem; color: var(--text-muted, #6b7280); }
+
+        /* 藥丸形狀主題切換器 */
+        .theme-switch-container { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-muted, #6b7280); font-weight: 600; }
+        .theme-switch { position: relative; display: inline-block; width: 46px; height: 24px; margin: 0; }
+        .theme-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        input:checked + .slider { background-color: var(--primary, #e60012); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
     </style>
 </head>
 <body>
 
+    <div class="bg-wrapper"></div>
+
     <nav class="top-nav">
         <a href="./index.html" class="logo">
             <img src="./cohl-logo.png" alt="CHINA OVERSEAS Logo">
-            <span class="logo-text">CHINA OVERSEAS <small>Sales System</small></span>
         </a>
         <div class="nav-links">
             <a href="./index.html" data-i18n="nav_home">主頁</a>
@@ -44,35 +129,41 @@
             <div class="dropdown">
                 <span class="dropdown-toggle" data-i18n="nav_tools">使用小工具</span>
                 <div class="dropdown-menu">
-                    <a href="./runway_report.html" data-i18n="nav_runway">📊 報每日跑道區成交</a>
+                    <a href="./runway_report.html" data-i18n="nav_runway">報每日跑道區成交</a>
                 </div>
             </div>
             <a href="./hr_management.html" data-i18n="nav_hr">人力資源</a>
         </div>
-        <div class="lang-toggle">
-            <button class="active-lang" data-lang="zh-HK" onclick="switchLang('zh-HK')">繁</button>
-            <button data-lang="zh-CN" onclick="switchLang('zh-CN')">简</button>
-            <button data-lang="en" onclick="switchLang('en')">EN</button>
+        <div style="display:flex; align-items:center; gap:16px;">
+            <div class="lang-toggle">
+                <button class="active-lang" data-lang="zh-HK" onclick="switchLang('zh-HK')">繁</button>
+                <button data-lang="zh-CN" onclick="switchLang('zh-CN')">简</button>
+                <button data-lang="en" onclick="switchLang('en')">EN</button>
+            </div>
+            <div class="theme-switch-container">
+                <span data-i18n="theme_light">淺色</span>
+                <label class="theme-switch">
+                    <input type="checkbox" id="themeToggle">
+                    <span class="slider"></span>
+                </label>
+                <span data-i18n="theme_dark">深色</span>
+            </div>
         </div>
-        <button class="theme-toggle" id="themeToggle" aria-label="切換深色模式">
-            <span id="themeIcon">🌙</span>
-            <span class="toggle-label" id="themeLabel">深色</span>
-        </button>
     </nav>
 
-    <div class="container">
+    <div class="page-wrapper">
         <div class="hero-header">
             <span class="project-tag">CHINA OVERSEAS</span>
             <div class="header-content">
                 <h1>維港1號 <small>One Victoria</small></h1>
-                <div class="save-indicator" id="save-ind">● 已準備</div>
+                <div class="save-indicator" id="save-ind" data-i18n="status_ready">● 已準備</div>
             </div>
         </div>
 
         <div class="content">
             <div class="card" id="settings-sec">
-                <div class="section-title" onclick="toggleMappingContainer()" style="cursor:pointer; margin-bottom:0; justify-content: space-between;">
-                    <span>⚙️ 證件類別對照設定（點擊展開/收起）</span>
+                <div class="section-title" onclick="toggleMappingContainer()" style="cursor:pointer; margin-bottom:0;">
+                    <span data-i18n="lbl_mapping_settings">⚙️ 證件類別對照設定（點擊展開/收起）</span>
                     <span id="collapse-icon">▼</span>
                 </div>
                 <div class="id-mapping" id="mapping-container" style="display:none; margin-top:15px;"></div>
@@ -80,38 +171,42 @@
 
             <div class="card">
                 <div class="section-title">
-                    <span>1. 上傳總表（Excel）</span>
-                    <span class="save-status" id="upload-status-v1">📎 未上傳</span>
+                    <span data-i18n="lbl_upload">1. 上傳總表（Excel）</span>
+                    <span class="save-status" id="upload-status-v1" data-i18n="status_not_uploaded">📎 未上傳</span>
                 </div>
-                <input type="file" id="excel-file" accept=".xlsx, .xls, .csv">
+                <input type="file" id="excel-file" accept=".xlsx, .xls, .csv" style="border: 2px dashed rgba(255,255,255,0.1); padding: 24px; border-radius: 8px; cursor: pointer; background: transparent; color: var(--text-muted);">
             </div>
             
             <div class="card" id="filter-sec" style="display:none;">
-                <label>合約日期（B欄）：</label><select id="date-select" onchange="processData()"></select>
-                <label style="margin-top:10px;display:block;">現可供出售數：</label><input type="number" id="input-available" value="1" onchange="processData()">
+                <label style="font-weight:600; display:block; margin-bottom:12px;" data-i18n="lbl_contract_date">合約日期（B欄）：</label>
+                <select id="date-select" onchange="processData()"></select>
+                <label style="margin-top:16px; display:block; font-weight:600;" data-i18n="lbl_available">現可供出售數：</label>
+                <input type="number" id="input-available" value="1" onchange="processData()" style="margin-top:8px;">
             </div>
             
             <div class="card" id="editor-sec" style="display:none;">
-                <div class="section-title">2. 單位微調</div>
+                <div class="section-title" data-i18n="lbl_editor">2. 單位微調</div>
                 <div id="editor-container"></div>
             </div>
             
             <div id="output-sec" style="display:none;">
-                <div class="card"><div class="section-title">格仔一：當日明細</div><button class="btn" onclick="copy('out1')">複製</button><textarea id="out1" readonly></textarea></div>
-                <div class="card"><div class="section-title">格仔二：銷情數據</div><button class="btn" onclick="copy('out2')">複製</button><textarea id="out2" readonly></textarea></div>
-                <div class="card"><div class="section-title">格仔三：代理速報</div><button class="btn" onclick="copy('out3')">複製</button><textarea id="out3" readonly></textarea></div>
+                <div class="card">
+                    <div class="section-title" data-i18n="lbl_out1">格仔一：當日明細</div>
+                    <button class="btn" onclick="copy('out1')" data-i18n="btn_copy">複製</button>
+                    <textarea id="out1" class="result-area" readonly></textarea>
+                </div>
+                <div class="card">
+                    <div class="section-title" data-i18n="lbl_out2">格仔二：銷情數據</div>
+                    <button class="btn" onclick="copy('out2')" data-i18n="btn_copy">複製</button>
+                    <textarea id="out2" class="result-area" readonly></textarea>
+                </div>
+                <div class="card">
+                    <div class="section-title" data-i18n="lbl_out3">格仔三：代理速報</div>
+                    <button class="btn" onclick="copy('out3')" data-i18n="btn_copy">複製</button>
+                    <textarea id="out3" class="result-area" readonly></textarea>
+                </div>
             </div>
         </div>
-
-        <footer class="footer" style="margin-top:0; border-top:1px solid var(--cohl-border);">
-            <div class="footer-inner">
-                <div class="footer-links">
-                    <a href="./index.html" data-i18n="footer_home">主頁</a>
-                    <a href="https://www.cohl.com/en/" target="_blank" data-i18n="footer_website">官方網站</a>
-                </div>
-                <div class="footer-copy">© 2026 CHINA OVERSEAS HOLDINGS LIMITED.</div>
-            </div>
-        </footer>
     </div>
 
     <script>
@@ -130,32 +225,109 @@
         let idMappings = {...defaultIDMappings};
         let freshlyDiscoveredKeys = new Set();
 
+        const translations = {
+            'zh-HK': {
+                'nav_home': '主頁','nav_residential': '住宅','nav_carpark': '車位','nav_tools': '使用小工具','nav_runway': '報每日跑道區成交','nav_hr': '人力資源',
+                'nav_v1': '維港1號','nav_vd': '維港雙鑽','nav_vv': '維港灣畔',
+                'nav_ovcp': '維港1號車位','nav_tvcp': '維港雙鑽車位','nav_vvcp': '維港灣畔車位',
+                'theme_light': '淺色', 'theme_dark': '深色',
+                'status_ready': '● 已準備', 'status_not_uploaded': '📎 未上傳', 'status_loaded': '● 已載入 {count} 筆記錄', 'status_saved': '● 已儲存 {count} 筆記錄',
+                'lbl_mapping_settings': '⚙️ 證件類別對照設定（點擊展開/收起）', 'lbl_upload': '1. 上傳總表（Excel）', 'lbl_contract_date': '合約日期（B欄）：', 
+                'lbl_available': '現可供出售數：', 'lbl_editor': '2. 單位微調', 'lbl_out1': '格仔一：當日明細', 'lbl_out2': '格仔二：銷情數據', 'lbl_out3': '格仔三：代理速報',
+                'btn_copy': '複製', 'lbl_sale_type': '售賣:', 'opt_tender': '招標售出', 'opt_pricelist': '價單售出', 'lbl_identity': '身份:', 'lbl_usage': '用途:', 'opt_self_use': '自住', 'opt_invest': '投資', 'lbl_commission': '佣金:'
+            },
+            'zh-CN': {
+                'nav_home': '主页','nav_residential': '住宅','nav_carpark': '车位','nav_tools': '使用小工具','nav_runway': '报每日跑道区成交','nav_hr': '人力资源',
+                'nav_v1': '维港1号','nav_vd': '维港双钻','nav_vv': '维港湾畔',
+                'nav_ovcp': '维港1号车位','nav_tvcp': '维港双钻车位','nav_vvcp': '维港湾畔车位',
+                'theme_light': '浅色', 'theme_dark': '深色',
+                'status_ready': '● 已准备', 'status_not_uploaded': '📎 未上传', 'status_loaded': '● 已载入 {count} 笔记录', 'status_saved': '● 已储存 {count} 笔记录',
+                'lbl_mapping_settings': '⚙️ 证件类别对照设定（点击展开/收起）', 'lbl_upload': '1. 上传总表（Excel）', 'lbl_contract_date': '合约日期（B栏）：', 
+                'lbl_available': '现可供出售数：', 'lbl_editor': '2. 单位微调', 'lbl_out1': '格仔一：当日明细', 'lbl_out2': '格仔二：销情数据', 'lbl_out3': '格仔三：代理速报',
+                'btn_copy': '复制', 'lbl_sale_type': '售卖:', 'opt_tender': '招标售出', 'opt_pricelist': '价单售出', 'lbl_identity': '身份:', 'lbl_usage': '用途:', 'opt_self_use': '自住', 'opt_invest': '投资', 'lbl_commission': '佣金:'
+            },
+            'en': {
+                'nav_home': 'Home','nav_residential': 'Residential','nav_carpark': 'Carpark','nav_tools': 'Tools','nav_runway': 'Daily Runway Transactions','nav_hr': 'HR',
+                'nav_v1': 'One Victoria','nav_vd': 'Twin Victoria','nav_vv': 'Victoria Voyage',
+                'nav_ovcp': 'One Victoria Carpark','nav_tvcp': 'Twin Victoria Carpark','nav_vvcp': 'Victoria Voyage Carpark',
+                'theme_light': 'Light', 'theme_dark': 'Dark',
+                'status_ready': '● Ready', 'status_not_uploaded': '📎 Not Uploaded', 'status_loaded': '● Loaded {count} records', 'status_saved': '● Saved {count} records',
+                'lbl_mapping_settings': '⚙️ ID Mapping Settings (Click to expand)', 'lbl_upload': '1. Upload Master (Excel)', 'lbl_contract_date': 'Contract Date (Col B):', 
+                'lbl_available': 'Available for sale:', 'lbl_editor': '2. Unit Adjustment', 'lbl_out1': 'Box 1: Daily Details', 'lbl_out2': 'Box 2: Sales Data', 'lbl_out3': 'Box 3: Agency Report',
+                'btn_copy': 'Copy', 'lbl_sale_type': 'Sale Type:', 'opt_tender': 'Tender', 'opt_pricelist': 'Price List', 'lbl_identity': 'ID:', 'lbl_usage': 'Usage:', 'opt_self_use': 'Self-use', 'opt_invest': 'Invest', 'lbl_commission': 'Comm:'
+            }
+        };
+
+        window.switchLang = function(lang) {
+            localStorage.setItem('cohl_lang', lang);
+            document.querySelectorAll('.lang-toggle button').forEach(btn => btn.classList.toggle('active-lang', btn.dataset.lang === lang));
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.dataset.i18n;
+                if (translations[lang] && translations[lang][key]) {
+                    el.textContent = translations[lang][key].replace('{count}', allDeals.length);
+                }
+            });
+            processData();
+        };
+
+        function autoResize(el) {
+            if (!el) return;
+            el.style.height = 'auto';
+            el.style.height = (el.scrollHeight + 5) + 'px';
+        }
+
         function updateUploadStatus(message, isSaved) {
             const el = document.getElementById('upload-status-v1');
             if (el) {
-                el.textContent = message;
-                el.className = 'save-status' + (isSaved ? ' saved' : '');
+                const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
+                const key = isSaved ? 'status_loaded' : 'status_not_uploaded';
+                el.textContent = translations[lang][key].replace('{count}', allDeals.length);
+                el.style.color = isSaved ? 'var(--success)' : 'var(--text-muted)';
             }
         }
 
         window.onload = () => {
+            const savedLang = localStorage.getItem('cohl_lang') || 'zh-HK';
+            switchLang(savedLang);
+
+            const toggle = document.getElementById('themeToggle');
+            const html = document.documentElement;
+            const isDark = localStorage.getItem('cohl-theme') !== 'light';
+            if (isDark) { html.setAttribute('data-theme', 'dark'); toggle.checked = true; }
+            else { html.setAttribute('data-theme', 'light'); toggle.checked = false; }
+
+            toggle.addEventListener('change', function() {
+                if (this.checked) { html.setAttribute('data-theme', 'dark'); localStorage.setItem('cohl-theme', 'dark'); }
+                else { html.setAttribute('data-theme', 'light'); localStorage.setItem('cohl-theme', 'light'); }
+            });
+
             let stored = localStorage.getItem('v1_allDeals');
             let storedMappings = localStorage.getItem('v1_idMappings');
-            if(storedMappings) { 
-                idMappings = JSON.parse(storedMappings); 
-            } else { 
-                idMappings = {...defaultIDMappings}; 
-            }
+            if(storedMappings) { idMappings = JSON.parse(storedMappings); } else { idMappings = {...defaultIDMappings}; }
             renderIDMappings();
             if(stored) {
                 allDeals = JSON.parse(stored);
                 savedSettings = JSON.parse(localStorage.getItem('v1_settings') || '{}');
                 document.getElementById('input-available').value = localStorage.getItem('v1_avail') || 1;
-                updateUploadStatus('● 已載入 ' + allDeals.length + ' 筆記錄', true);
+                updateUploadStatus('', true);
                 popDates();
             }
-            const savedLang = localStorage.getItem('cohl_lang') || 'zh-HK';
-            switchLang(savedLang);
+
+            document.querySelectorAll('.dropdown-toggle').forEach(function(t) {
+                t.addEventListener('click', function(e) { e.preventDefault(); this.closest('.dropdown').classList.toggle('open'); });
+            });
+            document.addEventListener('click', function(e) {
+                document.querySelectorAll('.dropdown.open').forEach(function(d) { if (!d.contains(e.target)) d.classList.remove('open'); });
+            });
+
+            // 卡片滑鼠光暈特效
+            document.querySelectorAll('.card').forEach(card => {
+                card.addEventListener('mousemove', e => {
+                    const rect = card.getBoundingClientRect();
+                    card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                    card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+                });
+            });
         };
 
         function save() {
@@ -164,8 +336,12 @@
             localStorage.setItem('v1_avail', document.getElementById('input-available').value);
             localStorage.setItem('v1_date', document.getElementById('date-select').value);
             localStorage.setItem('v1_idMappings', JSON.stringify(idMappings));
-            document.getElementById('save-ind').innerText = "● 已儲存"; setTimeout(()=>document.getElementById('save-ind').innerText="● 已準備",2000);
-            updateUploadStatus('● 已儲存 ' + allDeals.length + ' 筆記錄', true);
+            
+            const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
+            const t = translations[lang];
+            document.getElementById('save-ind').innerText = t['status_saved'].replace('{count}', allDeals.length).split(' ')[0] + ' ' + t['status_saved'].split(' ')[1]; 
+            setTimeout(()=> { document.getElementById('save-ind').innerText = t['status_ready']; }, 2000);
+            updateUploadStatus('', true);
         }
 
         function renderIDMappings() {
@@ -175,7 +351,8 @@
                 const isFresh = freshlyDiscoveredKeys.has(key);
                 const div = document.createElement('div');
                 if (isFresh) div.className = 'custom-new-id';
-                div.innerHTML = `<input type="text" value="${key}" readonly style="background:#eee; color:#555;" title="${key}"> <span>➔</span> <input type="text" value="${idMappings[key]}" onchange="updateSingleMapping('${key}', this.value)">`;
+                else div.style.display = 'flex'; div.style.gap = '8px'; div.style.alignItems = 'center';
+                div.innerHTML = `<input type="text" value="${key}" readonly style="background:rgba(255,255,255,0.05); color:var(--text-muted);" title="${key}"> <span style="color:var(--text-muted)">➔</span> <input type="text" value="${idMappings[key]}" onchange="updateSingleMapping('${key}', this.value)">`;
                 container.appendChild(div);
             });
         }
@@ -224,7 +401,7 @@
                     allDeals.push(minRow);
                 }
                 if(hasNewKey) { renderIDMappings(); triggerBounceWarning(); }
-                updateUploadStatus('● 已載入 ' + allDeals.length + ' 筆記錄', true);
+                updateUploadStatus('', true);
                 save();
                 popDates();
             };
@@ -274,6 +451,9 @@
             currentDeals = allDeals.filter(r => r.pDate === d);
             let h = "";
             let idOptions = [...new Set(Object.values(idMappings))];
+            const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
+            const t = translations[lang];
+
             currentDeals.forEach((r, i) => {
                 let u = `${String(r[23]).replace(/Tower [12][AB] of Tower [12]/g, m=>m.substring(0,8).replace("Tower ","T")).replace("Tower ","T").trim()}-${r[24]}${r[25]}`;
                 let cm_excel = parseFloat(String(r[52]).replace(/,/g,''))||0;
@@ -284,12 +464,12 @@
                 let final_us = s.us || "自住";
                 let final_cm = s.cm !== undefined ? s.cm : default_cm;
                 let idOptHtml = idOptions.map(opt => `<option value="${opt}" ${final_id===opt?'selected':''}>${opt}</option>`).join('');
-                h += `<div class="editor-row"><b style="color:var(--cohl-dark); font-size:16px;">${u}</b><br>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
-                    <div><label style="font-size:12px;">售賣:</label> <select onchange="updateSet('${u}','m',this.value)"><option value="招標售出" ${final_m==='招標售出'?'selected':''}>招標售出</option><option value="價單售出" ${final_m==='價單售出'?'selected':''}>價單售出</option></select></div>
-                    <div><label style="font-size:12px;">身份:</label> <select onchange="updateSet('${u}','id',this.value)">${idOptHtml}</select></div>
-                    <div><label style="font-size:12px;">用途:</label> <select onchange="updateSet('${u}','us',this.value)"><option value="自住" ${final_us==='自住'?'selected':''}>自住</option><option value="投資" ${final_us==='投資'?'selected':''}>投資</option></select></div>
-                    <div><label style="font-size:12px;">佣金:</label> <input type="text" value="${final_cm}" onchange="updateSet('${u}','cm',this.value)" placeholder="例如: 6.5%"></div>
+                h += `<div class="editor-row"><b>${u}</b>
+                <div class="grid-2">
+                    <div><label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">${t['lbl_sale_type']}</label> <select onchange="updateSet('${u}','m',this.value)"><option value="招標售出" ${final_m==='招標售出'?'selected':''}>${t['opt_tender']}</option><option value="價單售出" ${final_m==='價單售出'?'selected':''}>${t['opt_pricelist']}</option></select></div>
+                    <div><label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">${t['lbl_identity']}</label> <select onchange="updateSet('${u}','id',this.value)">${idOptHtml}</select></div>
+                    <div><label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">${t['lbl_usage']}</label> <select onchange="updateSet('${u}','us',this.value)"><option value="自住" ${final_us==='自住'?'selected':''}>${t['opt_self_use']}</option><option value="投資" ${final_us==='投資'?'selected':''}>${t['opt_invest']}</option></select></div>
+                    <div><label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">${t['lbl_commission']}</label> <input type="text" value="${final_cm}" onchange="updateSet('${u}','cm',this.value)" placeholder="例如: 6.5%"></div>
                 </div></div>`;
             });
             document.getElementById('editor-container').innerHTML = h;
@@ -358,138 +538,24 @@
                 m3 += `\n${agG[k].h} ${k}：${agG[k].c}\n` + agG[k].d.join('\n');
             });
 
-            document.getElementById('out1').value = m1.trim(); document.getElementById('out2').value = m2.trim(); document.getElementById('out3').value = m3.trim();
+            document.getElementById('out1').value = m1.trim(); 
+            document.getElementById('out2').value = m2.trim(); 
+            document.getElementById('out3').value = m3.trim();
             document.getElementById('output-sec').style.display = 'block';
+
+            ['out1', 'out2', 'out3'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) autoResize(el);
+            });
+            
             save();
         }
 
-        // ===== 複製功能（升級版） =====
         async function copy(id) {
             const t = document.getElementById(id);
-            try {
-                await navigator.clipboard.writeText(t.value);
-                alert('✅ 已複製！');
-            } catch (err) {
-                t.select();
-                t.setSelectionRange(0, 99999);
-                document.execCommand('copy');
-                alert('✅ 已複製 (備用方式)');
-            }
+            try { await navigator.clipboard.writeText(t.value); alert('✅ 已複製！'); }
+            catch (err) { t.select(); t.setSelectionRange(0, 99999); document.execCommand('copy'); alert('✅ 已複製 (備用方式)'); }
         }
-
-        // ===== 語言切換功能 =====
-        const translations = {
-            'zh-HK': {
-                'nav_home': '主頁',
-                'nav_residential': '住宅',
-                'nav_carpark': '車位',
-                'nav_tools': '使用小工具',
-                'nav_runway': '📊 報每日跑道區成交',
-                'nav_hr': '人力資源',
-                'nav_v1': '維港1號',
-                'nav_vd': '維港雙鑽',
-                'nav_vv': '維港灣畔',
-                'nav_ovcp': '維港1號車位',
-                'nav_tvcp': '維港雙鑽車位',
-                'nav_vvcp': '維港灣畔車位',
-                'footer_home': '主頁',
-                'footer_website': '官方網站'
-            },
-            'zh-CN': {
-                'nav_home': '主页',
-                'nav_residential': '住宅',
-                'nav_carpark': '车位',
-                'nav_tools': '使用小工具',
-                'nav_runway': '📊 报每日跑道区成交',
-                'nav_hr': '人力资源',
-                'nav_v1': '维港1号',
-                'nav_vd': '维港双钻',
-                'nav_vv': '维港湾畔',
-                'nav_ovcp': '维港1号车位',
-                'nav_tvcp': '维港双钻车位',
-                'nav_vvcp': '维港湾畔车位',
-                'footer_home': '主页',
-                'footer_website': '官方网站'
-            },
-            'en': {
-                'nav_home': 'Home',
-                'nav_residential': 'Residential',
-                'nav_carpark': 'Carpark',
-                'nav_tools': 'Tools',
-                'nav_runway': '📊 Daily Runway Transactions',
-                'nav_hr': 'HR',
-                'nav_v1': 'One Victoria',
-                'nav_vd': 'Twin Victoria',
-                'nav_vv': 'Victoria Voyage',
-                'nav_ovcp': 'One Victoria Carpark',
-                'nav_tvcp': 'Twin Victoria Carpark',
-                'nav_vvcp': 'Victoria Voyage Carpark',
-                'footer_home': 'Home',
-                'footer_website': 'Official Website'
-            }
-        };
-
-        function switchLang(lang) {
-            localStorage.setItem('cohl_lang', lang);
-            document.querySelectorAll('.lang-toggle button').forEach(btn => {
-                btn.classList.toggle('active-lang', btn.dataset.lang === lang);
-            });
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.dataset.i18n;
-                if (translations[lang] && translations[lang][key]) {
-                    el.textContent = translations[lang][key];
-                }
-            });
-        }
-
-        // ===== Dark Mode =====
-        (function() {
-            const toggle = document.getElementById('themeToggle');
-            const icon = document.getElementById('themeIcon');
-            const label = document.getElementById('themeLabel');
-            const html = document.documentElement;
-
-            const savedTheme = localStorage.getItem('cohl-theme');
-            if (savedTheme === 'dark') {
-                html.setAttribute('data-theme', 'dark');
-                icon.textContent = '☀️';
-                label.textContent = '淺色';
-            }
-
-            toggle.addEventListener('click', function() {
-                const isDark = html.getAttribute('data-theme') === 'dark';
-                if (isDark) {
-                    html.removeAttribute('data-theme');
-                    localStorage.setItem('cohl-theme', 'light');
-                    icon.textContent = '🌙';
-                    label.textContent = '深色';
-                } else {
-                    html.setAttribute('data-theme', 'dark');
-                    localStorage.setItem('cohl-theme', 'dark');
-                    icon.textContent = '☀️';
-                    label.textContent = '淺色';
-                }
-            });
-        })();
-
-        // ===== 下拉菜單 =====
-        document.querySelectorAll('.dropdown-toggle').forEach(function(toggle) {
-            toggle.addEventListener('click', function(e) {
-                e.preventDefault();
-                var parent = this.closest('.dropdown');
-                if (parent) {
-                    parent.classList.toggle('open');
-                }
-            });
-        });
-
-        document.addEventListener('click', function(e) {
-            document.querySelectorAll('.dropdown.open').forEach(function(dropdown) {
-                if (!dropdown.contains(e.target)) {
-                    dropdown.classList.remove('open');
-                }
-            });
-        });
     </script>
 </body>
 </html>

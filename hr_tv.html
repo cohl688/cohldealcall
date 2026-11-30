@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="title_tv">維港·雙鑽 - 報更</title>
+    <link rel="stylesheet" href="./style.css">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <style>
+        .page-wrapper { max-width: 900px; margin: 120px auto 60px; padding: 0 24px; }
+        .glass-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 32px; margin-bottom: 24px; backdrop-filter: blur(20px); }
+        .glass-card label.title { display: block; margin-bottom: 16px; font-weight: 600; font-size: 1.1rem; color: var(--text-main); }
+        .grid-1 { display: grid; grid-template-columns: 1fr; margin-bottom: 20px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        input[type="text"], input[type="number"], textarea { width: 100%; box-sizing: border-box; padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--border-light); background: var(--bg-base); color: var(--text-main); font-family: inherit; }
+        input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+        textarea { resize: vertical; min-height: 100px; }
+        .flat-row { display: grid; grid-template-columns: 40px 1fr 1.5fr 60px; gap: 12px; margin-bottom: 12px; align-items: center; }
+        .drag-handle { cursor: grab; font-size: 1.2rem; color: var(--text-muted); display: flex; justify-content: center; align-items: center; height: 100%; touch-action: none; padding: 10px 0; }
+        .btn-del { background-color: #ef4444 !important; color: #ffffff !important; border: none; padding: 12px 0; border-radius: var(--radius-md); cursor: pointer; font-weight: 600; width: 100%; }
+        .btn-add { width: 100%; padding: 16px; background: transparent; border: 2px dashed var(--border-light); color: var(--text-muted); border-radius: var(--radius-md); cursor: pointer; font-weight: 600; margin-bottom: 20px; transition: var(--transition-smooth); }
+        .btn-add:hover { border-color: var(--primary); color: var(--primary); }
+        .holiday-box { display: flex; align-items: center; gap: 12px; background: rgba(128,128,128,0.1); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-light); }
+        .holiday-box input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; }
+        .holiday-box label { margin: 0; cursor: pointer; color: var(--text-main); }
+        .result-box { width: 100%; box-sizing: border-box; background: var(--bg-base); color: var(--text-main); font-family: monospace; padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--border-light); line-height: 1.6; }
+        .btn-copy { width: 100%; margin-top: 16px; padding: 16px; background: var(--primary); color: #fff; border: none; border-radius: var(--radius-pill); font-weight: 600; cursor: pointer; font-size: 1.05rem; }
+        .theme-switch-container { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
+        .theme-switch { position: relative; display: inline-block; width: 46px; height: 24px; margin: 0; }
+        .theme-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(22px); }
+        .date-wrapper { position: relative; width: 100%; }
+        .date-wrapper input[type="text"] { cursor: pointer; }
+        .date-wrapper input[type="date"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="bg-wrapper"></div>
+    <nav class="top-nav">
+        <a href="./index.html" class="logo"><img src="./cohl-logo.png" alt="COHL"></a>
+        
+        <div class="nav-links">
+            <a href="./index.html" data-i18n="nav_home">主頁</a>
+            <div class="dropdown">
+                <span class="dropdown-toggle active" style="cursor: pointer;"><span data-i18n="nav_hr">人力資源</span> ▾</span>
+                <div class="dropdown-menu">
+                    <a href="./hr_management.html" data-i18n="menu_hr_console">控制台</a>
+                    <a href="./hr_vv.html" data-i18n="menu_hr_vv">維港·灣畔 報更</a>
+                    <a href="./hr_tv.html" data-i18n="menu_hr_tv">維港·雙鑽 報更</a>
+                    <a href="./hr_word.html" data-i18n="menu_hr_word">出勤紀錄</a>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:16px;">
+            <div class="lang-toggle">
+                <button class="active-lang" data-lang="zh-HK" onclick="switchLang('zh-HK')">繁</button>
+                <button data-lang="zh-CN" onclick="switchLang('zh-CN')">简</button>
+                <button data-lang="en" onclick="switchLang('en')">EN</button>
+            </div>
+            <div class="theme-switch-container">
+                <span data-i18n="theme_light">淺色</span>
+                <label class="theme-switch">
+                    <input type="checkbox" id="themeToggle">
+                    <span class="slider"></span>
+                </label>
+                <span data-i18n="theme_dark">深色</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-wrapper">
+        <h2 style="text-align:center; margin-bottom:32px; font-size:2rem; color:var(--text-main);" data-i18n="title_tv">維港·雙鑽 報更</h2>
+
+        <div class="glass-card">
+            <label class="title" data-i18n="label_duty_list">當值名單設定</label>
+            <div class="grid-1">
+                <div>
+                    <span style="font-size:0.85rem; color:var(--text-muted); display:block; margin-bottom:8px;" data-i18n="hint_sales_team">銷售團隊 (逗號分隔)</span>
+                    <input type="text" id="tvSalesPool" oninput="handleInput()">
+                </div>
+            </div>
+            <input type="hidden" id="tvInternPool" value="">
+        </div>
+
+        <div class="glass-card">
+            <label class="title" data-i18n="label_date_staff">日期與人數設定</label>
+            
+            <div class="grid-1">
+                <div class="date-wrapper">
+                    <input type="text" id="tvDutyDateDisplay" readonly placeholder="DD-MM-YYYY">
+                    <input type="date" id="tvDutyDatePicker" onchange="syncDate('tv', this.value)">
+                    <input type="hidden" id="tvDutyDate">
+                </div>
+            </div>
+            
+            <div class="grid-3">
+                <div>
+                    <span style="font-size:0.85rem; color:var(--text-muted); display:block; margin-bottom:8px;" data-i18n="hint_weekday_amb">平日大使:</span>
+                    <input type="number" id="tvWeekdayAmb" oninput="handleInput()">
+                </div>
+                <div>
+                    <span style="font-size:0.85rem; color:var(--text-muted); display:block; margin-bottom:8px;" data-i18n="hint_holiday_amb">假日大使:</span>
+                    <input type="number" id="tvHolidayAmb" oninput="handleInput()">
+                </div>
+                <div>
+                    <span style="font-size:0.85rem; color:var(--text-muted); display:block; margin-bottom:8px;" data-i18n="hint_cleaner">清潔人數:</span>
+                    <input type="number" id="tvCleaner" oninput="handleInput()">
+                </div>
+            </div>
+
+            <div class="holiday-box">
+                <input type="checkbox" id="tvManualHoliday" onchange="handleInput()">
+                <label for="tvManualHoliday" data-i18n="chk_manual_holiday">手動設為假日</label>
+            </div>
+        </div>
+        
+        <div class="glass-card">
+            <label class="title" data-i18n="label_showflat">示範單位設定</label>
+            <div id="tvFlatsContainer"></div>
+            <button class="btn-add" onclick="addFlat()" data-i18n="btn_add_flat">+ 新增戶型</button>
+            <textarea id="tv_remarks" oninput="handleInput()" data-i18n-placeholder="ph_remarks" placeholder="備註..."></textarea>
+        </div>
+
+        <div class="glass-card" style="border-top: 4px solid var(--primary);">
+            <label class="title" data-i18n="label_generated_msg">生成的文案</label>
+            <textarea id="tvResultMessage" class="result-box" readonly rows="12"></textarea>
+            <button class="btn-copy" onclick="copyToClipboard('tvResultMessage')" data-i18n="btn_copy_msg">複製 (Copy to WhatsApp)</button>
+        </div>
+    </div>
+
+    <script src="./common.js"></script>
+    <script src="./hr_common.js"></script>
+    <script>
+        let tvFlats = [];
+        const defaultTVFlats = [ { label: "開放式", value: "T2A-21C" }, { label: "2房開廚", value: "T1A-21F, T2A-21A, T2B-21D" }, { label: "3房1套(儲)", value: "#T2B-21G" } ];
+
+        function syncDate(type, val) {
+            if (!val) return;
+            const [y, m, d] = val.split('-');
+            document.getElementById(`${type}DutyDate`).value = val;
+            document.getElementById(`${type}DutyDateDisplay`).value = `${d}-${m}-${y}`;
+            handleInput();
+        }
+
+        // L2：切換語言時要 re-render flats + re-generate 文案
+        document.addEventListener('langChanged', () => {
+            renderFlats();
+            generateAndDisplay();
+        });
+
+        window.onload = async () => {
+            await initRoster();
+            loadSettings();
+            
+            const today = new Date();
+            const y = today.getFullYear();
+            const m = String(today.getMonth() + 1).padStart(2, '0');
+            const d = String(today.getDate()).padStart(2, '0');
+            const todayStr = `${y}-${m}-${d}`;
+            document.getElementById('tvDutyDatePicker').value = todayStr;
+            // L2：syncDate → handleInput → saveAndGen → generateAndDisplay 已經生成一次
+            syncDate('tv', todayStr);
+        };
+
+        function loadSettings() {
+            document.getElementById('tvSalesPool').value = localStorage.getItem('tv_sales_pool') || "Moon, Joe, Andrew, Ankie, Eric, Stephen, Peter, Feryl";
+            document.getElementById('tvWeekdayAmb').value = localStorage.getItem('tv_wk_amb_v15') || "3";
+            document.getElementById('tvHolidayAmb').value = localStorage.getItem('tv_hol_amb_v15') || "4";
+            document.getElementById('tvCleaner').value = localStorage.getItem('tv_cleaner') || "1";
+            document.getElementById('tvManualHoliday').checked = localStorage.getItem('tv_manual_holiday') === 'true';
+            tvFlats = JSON.parse(localStorage.getItem('tv_flats_v15')) || JSON.parse(JSON.stringify(defaultTVFlats)); 
+            document.getElementById('tv_remarks').value = localStorage.getItem('tv_remarks_v15') || "#為已裝飾無改動示範單位\n*為已裝飾有改動示範單位\n\n示位單位狀況大致良好，均達開放標準。";
+            renderFlats();
+        }
+
+        function renderFlats() {
+            const container = document.getElementById('tvFlatsContainer');
+            const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
+            
+            // L1：一次過 assign innerHTML，唔用 +=
+            let html = '';
+            tvFlats.forEach((flat, index) => { 
+                html += `<div class="flat-row" data-id="${index}">
+                    <div class="drag-handle">☰</div>
+                    <input type="text" class="flat-label" data-i18n-placeholder="ph_flat_label" placeholder="${globalTranslations[lang]['ph_flat_label']}" value="${flat.label}" oninput="updateFlat(${index}, 'label', this.value)">
+                    <input type="text" class="flat-val" data-i18n-placeholder="ph_flat_value" placeholder="${globalTranslations[lang]['ph_flat_value']}" value="${flat.value}" oninput="updateFlat(${index}, 'value', this.value)">
+                    <button class="btn-del" onclick="deleteFlat(${index})">${globalTranslations[lang]['btn_delete']}</button>
+                </div>`; 
+            });
+            container.innerHTML = html;
+            
+            // L1：同步建 Sortable（innerHTML 已 assign，DOM 已 ready，唔需要 setTimeout）
+            if (container._sortable) container._sortable.destroy();
+            container._sortable = new Sortable(container, {
+                handle: '.drag-handle', 
+                animation: 150,
+                forceFallback: true,
+                fallbackTolerance: 3,
+                onEnd: function (evt) { 
+                    const item = tvFlats.splice(evt.oldIndex, 1)[0]; 
+                    tvFlats.splice(evt.newIndex, 0, item); 
+                    saveAndGen(); 
+                }
+            });
+            // L2：唔喺呢度呼叫 generateAndDisplay，由呼叫者決定
+        }
+
+        // L3：handleInput 唔收參數
+        function handleInput() { saveAndGen(); }
+
+        function addFlat() { tvFlats.push({ label: "", value: "" }); renderFlats(); saveAndGen(); }
+        function updateFlat(index, field, val) { tvFlats[index][field] = val; saveAndGen(); }
+        function deleteFlat(index) { tvFlats.splice(index, 1); renderFlats(); saveAndGen(); }
+        
+        function saveAndGen() {
+            localStorage.setItem('tv_sales_pool', document.getElementById('tvSalesPool').value);
+            localStorage.setItem('tv_wk_amb_v15', document.getElementById('tvWeekdayAmb').value);
+            localStorage.setItem('tv_hol_amb_v15', document.getElementById('tvHolidayAmb').value);
+            localStorage.setItem('tv_cleaner', document.getElementById('tvCleaner').value);
+            localStorage.setItem('tv_manual_holiday', document.getElementById('tvManualHoliday').checked);
+            localStorage.setItem('tv_flats_v15', JSON.stringify(tvFlats));
+            localStorage.setItem('tv_remarks_v15', document.getElementById('tv_remarks').value);
+            generateAndDisplay();
+        }
+
+        function generateAndDisplay() {
+            document.getElementById('tvResultMessage').value = generateMessage('tv');
+        }
+
+        async function copyToClipboard(id) {
+            const t = document.getElementById(id);
+            if (!t.value) return;
+            const lang = localStorage.getItem('cohl_lang') || 'zh-HK';
+            try { 
+                await navigator.clipboard.writeText(t.value); 
+                alert(globalTranslations[lang]['alert_copied']); 
+            } catch (err) { 
+                t.select(); document.execCommand('copy'); 
+                alert(globalTranslations[lang]['alert_copied_fallback']); 
+            }
+        }
+    </script>
+</body>
+</html>

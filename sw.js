@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cohl-hr-v6';
+const CACHE_NAME = 'cohl-hr-v7'; // 更新版本號以強制刷新
 const ASSETS_TO_CACHE = [
     './',
     './hr_management.html',
@@ -11,7 +11,6 @@ const ASSETS_TO_CACHE = [
     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js'
 ];
 
-// 安裝階段：快取核心靜態資源
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
@@ -22,7 +21,6 @@ self.addEventListener('install', (event) => {
     self.skipWaiting();
 });
 
-// 啟動階段：清理舊版本快取
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keyList) => {
@@ -39,15 +37,11 @@ self.addEventListener('activate', (event) => {
     self.clientsClaim();
 });
 
-// 攔截請求：Network First 策略，確保數據與網頁邏輯實時更新
 self.addEventListener('fetch', (event) => {
-    // 略過非 GET 請求
     if (event.request.method !== 'GET') return;
-
     event.respondWith(
         fetch(event.request)
             .then((response) => {
-                // 如果網絡請求成功，複製一份並存入快取
                 const responseClone = response.clone();
                 caches.open(CACHE_NAME).then((cache) => {
                     cache.put(event.request, responseClone);
@@ -55,7 +49,6 @@ self.addEventListener('fetch', (event) => {
                 return response;
             })
             .catch(() => {
-                // 網絡失敗（離線狀態）時從快取讀取
                 return caches.match(event.request);
             })
     );
