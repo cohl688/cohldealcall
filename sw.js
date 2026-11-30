@@ -1,10 +1,12 @@
-const CACHE_NAME = 'cohl-hr-v8'; // 更新版本號以強制刷新
+const CACHE_NAME = 'cohl-hr-v8';
 const ASSETS_TO_CACHE = [
     './',
+    './index.html',
     './hr_management.html',
     './manifest.json',
     './style.css',
     './cohl-logo.png',
+    'https://cdn.jsdelivr.net/npm/chart.js',
     'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
     'https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js',
