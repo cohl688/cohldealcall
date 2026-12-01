@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cohl-hr-v10';
+const CACHE_NAME = 'cohl-hr-v12';
 const APP_ASSETS = [
     './',
     './index.html',
@@ -28,6 +28,22 @@ const APP_ASSETS = [
     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js'
 ];
 
+function personalizeRunwayNoSales(response) {
+    return response.text().then((html) => {
+        const original = 'summaryEl.value = "沒有偵測到跑道區成交。";';
+        const replacement = "const noSalesDate = dateStr.replace(/\\(.*?\\)/g, '').trim(); summaryEl.value = `截至 19:00，今天 (${noSalesDate}) 啟德跑道區暫未有成交。`;";
+        const updatedHtml = html.replace(original, replacement);
+        const headers = new Headers(response.headers);
+        headers.delete('content-length');
+        headers.delete('content-encoding');
+        return new Response(updatedHtml, {
+            status: response.status,
+            statusText: response.statusText,
+            headers
+        });
+    });
+}
+
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME)
@@ -50,14 +66,19 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
 
+    const requestUrl = new URL(event.request.url);
     event.respondWith(
         fetch(event.request)
-            .then((response) => {
-                if (response.ok) {
-                    const copy = response.clone();
+            .then(async (response) => {
+                let responseToReturn = response;
+                if (requestUrl.origin === self.location.origin && requestUrl.pathname.endsWith('/runway_report.html')) {
+                    responseToReturn = await personalizeRunwayNoSales(response);
+                }
+                if (responseToReturn.ok) {
+                    const copy = responseToReturn.clone();
                     caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
                 }
-                return response;
+                return responseToReturn;
             })
             .catch(async () => {
                 const cached = await caches.match(event.request);
