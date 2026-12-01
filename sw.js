@@ -20,7 +20,12 @@ const APP_ASSETS = [
     './cohl-logo.png',
     './維港1號.jpg',
     './維港雙鑽.jpg',
-    './維港·灣畔.jpg'
+    './維港·灣畔.jpg',
+    'https://cdn.jsdelivr.net/npm/chart.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+    'https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -44,9 +49,6 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
-
-    const requestUrl = new URL(event.request.url);
-    if (requestUrl.origin !== self.location.origin) return;
 
     event.respondWith(
         fetch(event.request)
