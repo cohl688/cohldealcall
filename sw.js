@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cohl-hr-v11';
+const CACHE_NAME = 'cohl-hr-v12';
 const APP_ASSETS = [
     './',
     './index.html',
@@ -31,7 +31,7 @@ const APP_ASSETS = [
 function personalizeRunwayNoSales(response) {
     return response.text().then((html) => {
         const original = 'summaryEl.value = "沒有偵測到跑道區成交。";';
-        const replacement = "summaryEl.value = `截至 19:00，今天 (${dateOnly}) 啟德跑道區暫未有成交。`;";
+        const replacement = "const noSalesDate = dateStr.replace(/\\(.*?\\)/g, '').trim(); summaryEl.value = `截至 19:00，今天 (${noSalesDate}) 啟德跑道區暫未有成交。`;";
         const updatedHtml = html.replace(original, replacement);
         const headers = new Headers(response.headers);
         headers.delete('content-length');
