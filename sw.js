@@ -1,11 +1,26 @@
-const CACHE_NAME = 'cohl-hr-v9';
-const ASSETS_TO_CACHE = [
+const CACHE_NAME = 'cohl-hr-v10';
+const APP_ASSETS = [
     './',
     './index.html',
+    './V1_Sales.html',
+    './VD_Sales.html',
+    './VV_Sales.html',
+    './OVCP_Sales.html',
+    './TVCP_Sales.html',
+    './VVCP_Sales.html',
+    './runway_report.html',
     './hr_management.html',
+    './hr_vv.html',
+    './hr_tv.html',
+    './hr_word.html',
     './manifest.json',
     './style.css',
+    './common.js',
+    './hr_common.js',
     './cohl-logo.png',
+    './維港1號.jpg',
+    './維港雙鑽.jpg',
+    './維港·灣畔.jpg',
     'https://cdn.jsdelivr.net/npm/chart.js',
     'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
     'https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js',
@@ -15,43 +30,42 @@ const ASSETS_TO_CACHE = [
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            console.log('[Service Worker] Caching app shell');
-            return cache.addAll(ASSETS_TO_CACHE);
-        })
+        caches.open(CACHE_NAME)
+            .then((cache) => cache.addAll(APP_ASSETS))
+            .then(() => self.skipWaiting())
     );
-    self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(
-        caches.keys().then((keyList) => {
-            return Promise.all(
-                keyList.map((key) => {
-                    if (key !== CACHE_NAME) {
-                        console.log('[Service Worker] Removing old cache', key);
-                        return caches.delete(key);
-                    }
-                })
-            );
-        })
+        caches.keys()
+            .then((keys) => Promise.all(
+                keys.filter((key) => key.startsWith('cohl-hr-') && key !== CACHE_NAME)
+                    .map((key) => caches.delete(key))
+            ))
+            .then(() => self.clients.claim())
     );
-    self.clientsClaim();
 });
 
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
+
     event.respondWith(
         fetch(event.request)
             .then((response) => {
-                const responseClone = response.clone();
-                caches.open(CACHE_NAME).then((cache) => {
-                    cache.put(event.request, responseClone);
-                });
+                if (response.ok) {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+                }
                 return response;
             })
-            .catch(() => {
-                return caches.match(event.request);
+            .catch(async () => {
+                const cached = await caches.match(event.request);
+                if (cached) return cached;
+                if (event.request.mode === 'navigate') {
+                    return caches.match('./index.html');
+                }
+                return Response.error();
             })
     );
 });
