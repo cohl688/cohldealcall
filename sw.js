@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cohl-hr-v8';
+const CACHE_NAME = 'cohl-hr-v9';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',

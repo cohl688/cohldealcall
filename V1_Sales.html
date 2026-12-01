@@ -255,8 +255,53 @@
             "香港商業登記證": "香港商業登記證",
             "中華人民共和國居民身份證": "中國內地",
             "中華人民共和國護照": "中國內地",
-            "澳門特別行政區永久性居民": "澳門-永居"
+            "中華民國護照": "中國內地",
+            "澳門特別行政區永久性居民": "澳門-永居",
+            "澳門特別行政區永久性居民身份證": "澳門-永居",
+            "BVI公司": "公司 - BVI",
+            "菲律賓護照": "其他 - 境外人士",
+            "加拿大護照": "其他 - 境外人士",
+            "新加坡護照": "其他 - 境外人士",
+            "西班牙護照": "其他 - 境外人士",
+            "英國公民護照": "其他 - 境外人士",
+            "日本護照": "其他 - 境外人士",
+            "美國護照": "其他 - 境外人士",
+            "澳洲護照": "其他 - 境外人士",
+            "聖克里斯多福及尼維斯護照": "其他 - 境外人士"
         };
+        const ID_REPAIR_FROM = {
+            "菲律賓護照": ["中國內地", "香港居民-非永居"],
+            "加拿大護照": ["中國內地", "香港居民-非永居"],
+            "新加坡護照": ["中國內地", "香港居民-非永居"],
+            "西班牙護照": ["中國內地", "香港居民-非永居"],
+            "英國公民護照": ["中國內地", "香港居民-非永居"],
+            "日本護照": ["中國內地", "香港居民-非永居"],
+            "美國護照": ["中國內地", "香港居民-非永居"],
+            "澳洲護照": ["中國內地", "香港居民-非永居"],
+            "聖克里斯多福及尼維斯護照": ["中國內地", "香港居民-非永居"],
+            "澳門特別行政區永久性居民身份證": ["香港居民-永居", "香港居民-非永居"],
+            "BVI公司": ["香港商業登記證", "香港居民-非永居"]
+        };
+        function guessID(rawID) {
+            let text = String(rawID || "").trim();
+            if (!text) return "香港居民-非永居";
+            if (/BVI/i.test(text)) return "公司 - BVI";
+            if (text.includes("澳門")) return "澳門-永居";
+            if (text.includes("香港") && (text.includes("永久") || text.includes("永居"))) return "香港居民-永居";
+            if (text.includes("商業") || text.includes("公司")) return "香港商業登記證";
+            if (text.includes("中華人民共和國") || text.includes("中華民國") || text.includes("內地")) return "中國內地";
+            if (text.includes("護照")) return "其他 - 境外人士";
+            return "香港居民-非永居";
+        }
+        function loadIDMappings(raw) {
+            let saved = {};
+            if (raw) { try { saved = JSON.parse(raw) || {}; } catch (e) { saved = {}; } }
+            const map = {...defaultIDMappings, ...saved};
+            Object.keys(ID_REPAIR_FROM).forEach(k => {
+                if (ID_REPAIR_FROM[k].indexOf(map[k]) !== -1) map[k] = defaultIDMappings[k];
+            });
+            return map;
+        }
         let idMappings = {...defaultIDMappings};
         let freshlyDiscoveredKeys = new Set();
 
@@ -338,7 +383,8 @@
 
             let stored = localStorage.getItem('v1_allDeals');
             let storedMappings = localStorage.getItem('v1_idMappings');
-            if(storedMappings) { idMappings = JSON.parse(storedMappings); } else { idMappings = {...defaultIDMappings}; }
+            idMappings = loadIDMappings(storedMappings);
+            if (storedMappings && JSON.stringify(idMappings) !== storedMappings) localStorage.setItem('v1_idMappings', JSON.stringify(idMappings));
             renderIDMappings();
             if(stored) {
                 allDeals = JSON.parse(stored);
@@ -425,12 +471,7 @@
                     if(!json[i][1] || String(json[i][1]).includes("累售")) break;
                     let rawID = String(json[i][5] || "").trim();
                     if(rawID && !idMappings.hasOwnProperty(rawID)) {
-                        let defaultVal = "香港居民-非永居";
-                        if(rawID.includes("永居") || rawID.includes("永久")) defaultVal = "香港居民-永居";
-                        else if(rawID.includes("商業") || rawID.includes("公司")) defaultVal = "香港商業登記證";
-                        else if(rawID.includes("內地") || rawID.includes("中國") || rawID.includes("護照")) defaultVal = "中國內地";
-                        else if(rawID.includes("澳門")) defaultVal = "澳門-永居";
-                        idMappings[rawID] = defaultVal;
+                        idMappings[rawID] = guessID(rawID);
                         freshlyDiscoveredKeys.add(rawID);
                         hasNewKey = true;
                     }
@@ -465,20 +506,16 @@
 
         function getIDStr(rawID) {
             let text = String(rawID || "").trim();
-            if(idMappings[text]) return idMappings[text];
-            if(text.includes("香港永久")) return "香港居民-永居";
-            if(text.includes("香港居民")) return "香港居民-非永居";
-            if(text.includes("商業")) return "香港商業登記證";
-            if(text.includes("人民共和國")) return "中國內地";
-            if(text.includes("澳門")) return "澳門-永居";
-            return "香港居民-非永居";
+            if (idMappings[text]) return idMappings[text];
+            return guessID(text);
         }
 
         function agInfo(n) {
             n=String(n); if(n.includes("中原")) return{n:"中原",h:"❤️"}; if(n.includes("美聯")) return{n:"美聯",h:"💛"};
-            if(n.includes("利嘉閣")) return{n:"利嘉閣",h:"💙"}; if(n.includes("港置")||n.includes("置業")) return{n:"港置",h:"💚"};
+            if(n.includes("利嘉閣")) return{n:"利嘉閣",h:"💙"}; if(n.includes("潤東")) return{n:"潤東置業（香港）有限公司",h:"🧡"};
+            if(n.includes("港置")||n.includes("置業")) return{n:"港置",h:"💚"};
             if(n.includes("世紀")||n.includes("21")) return{n:"世紀21",h:"🖤"}; if(n.includes("總會")) return{n:"總會",h:"💜"};
-            if(n.includes("商會")) return{n:"香港(國際)地產商會",h:"🤍"}; if(n.includes("潤東")) return{n:"潤東置業（香港）有限公司",h:"🧡"};
+            if(n.includes("商會")) return{n:"香港(國際)地產商會",h:"🤍"};
             if(n.includes("搜房")) return{n:"搜房 (香港) 集團有限公司",h:"🤎"}; return {n:n||"其他",h:"🤍"};
         }
 
@@ -518,14 +555,17 @@
         function gen() {
             let sd = document.getElementById('date-select').value; if(!sd) return;
             let dobj = new Date(sd), w = isNaN(dobj)?"日":["日","一","二","三","四","五","六"][dobj.getDay()];
-            let st = {tC:0, tA:0, tS:0, y21:0, y22:0, y23:0, y24:0, y25:0, y26:0, y26A:0, y26S:0, pN23C:0, pN23A:0, pN23S:0, pF24C:0, pF24A:0, pF24S:0};
+            let st = {tC:0, tA:0, tS:0, pN23C:0, pN23A:0, pN23S:0, pF24C:0, pF24A:0, pF24S:0};
+            let yearStat = {};
             
             allDeals.forEach(r => {
                 let yr = r.pDate ? r.pDate.substring(0,4) : "";
                 let a = parseFloat(String(r[27]).replace(/,/g,''))||0, s = parseFloat(String(r[28]).replace(/,/g,''))||0;
                 st.tC++; st.tA+=a; st.tS+=s;
-                if(yr==='2021') st.y21++; if(yr==='2022') st.y22++; if(yr==='2023') st.y23++; if(yr==='2024') st.y24++; if(yr==='2025') st.y25++; 
-                if(yr==='2026') { st.y26++; st.y26A+=a; st.y26S+=s; }
+                if (yr) {
+                    if (!yearStat[yr]) yearStat[yr] = {c:0, a:0, s:0};
+                    yearStat[yr].c++; yearStat[yr].a += a; yearStat[yr].s += s;
+                }
                 if(r.pDate>='2023-11-11') { st.pN23C++; st.pN23A+=a; st.pN23S+=s; } 
                 if(r.pDate>='2024-02-28') { st.pF24C++; st.pF24A+=a; st.pF24S+=s; } 
             });
@@ -554,15 +594,27 @@
                 let branch = String(r[49] || "").trim();
                 let layout = String(r[26] || "").trim();
                 
-                m1 += `${emo} ${u} （${final_m}）\n實呎 ${sq}’ @$${Math.round(ps).toLocaleString('en-US')}\n戶型: ${layout}（${final_id}）(${final_us})\n合額：＄${am.toLocaleString('en-US')}\n付款：${r[30]}\n代理：${ag.n.includes('置業')?'港置':ag.n}-${branch}\n佣金：${final_cm}\n\n`;
+                m1 += `${emo} ${u} （${final_m}）\n實呎 ${sq}’ @$${Math.round(ps).toLocaleString('en-US')}\n戶型: ${layout}（${final_id}）(${final_us})\n合額：＄${am.toLocaleString('en-US')}\n付款：${r[30]}\n代理：${ag.n}-${branch}\n佣金：${final_cm}\n\n`;
                 
                 if(!agG[ag.n]) agG[ag.n] = {h:ag.h, c:0, d:[]};
                 agG[ag.n].c++; agG[ag.n].d.push(`${branch}：1 (${u} ${sq}’ ${layout})`); 
             });
 
-            let m2 = `是日累售：${currentDeals.length}伙\n\n`; 
-            m2 += `2021年累售：${st.y21}伙\n2022年累售：${st.y22}伙\n2023年累售：${st.y23}伙\n2024年累售：${st.y24}伙\n2025年累售：${st.y25}伙\n`;
-            m2 += `2026年累售：${st.y26}伙 (合約金額$${(st.y26A/100000000).toFixed(2)}億) (平均呎價$${(st.y26S>0?Math.round(st.y26A/st.y26S):0).toLocaleString('en-US')})\n\n`;
+            let m2 = `是日累售：${currentDeals.length}伙\n\n`;
+            const v1Years = Object.keys(yearStat).map(Number).filter(n => !isNaN(n));
+            if (v1Years.length) {
+                const minY = Math.min(...v1Years);
+                const maxY = Math.max(...v1Years, new Date().getFullYear());
+                for (let y = minY; y <= maxY; y++) {
+                    const d = yearStat[String(y)] || {c:0, a:0, s:0};
+                    if (y >= 2026) {
+                        m2 += `${y}年累售：${d.c}伙 (合約金額$${(d.a/100000000).toFixed(2)}億) (平均呎價$${(d.s>0?Math.round(d.a/d.s):0).toLocaleString('en-US')})\n`;
+                    } else {
+                        m2 += `${y}年累售：${d.c}伙\n`;
+                    }
+                }
+            }
+            m2 += `\n`;
             m2 += `(2023年11月11日推出優惠後售出${st.pN23C}伙，合約金額$${(st.pN23A/100000000).toFixed(2)}億) (平均呎價$${(st.pN23S>0?Math.round(st.pN23A/st.pN23S):0).toLocaleString('en-US')})\n`;
             m2 += `(2024年2月28日撤辣後售出${st.pF24C}伙，合約金額$${(st.pF24A/100000000).toFixed(2)}億) [平均呎價$${(st.pF24S>0?Math.round(st.pF24A/st.pF24S):0).toLocaleString('en-US')}]\n\n`;
             m2 += `總累售：${st.tC}伙 (合約金額$${(st.tA/100000000).toFixed(2)}億) (平均呎價$${(st.tS>0?Math.round(st.tA/st.tS):0).toLocaleString('en-US')})\n`;
