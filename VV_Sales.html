@@ -139,8 +139,11 @@
                 </label>
                 <span data-i18n="theme_dark">深色</span>
             </div>
+            <button class="hamburger" id="hamburgerBtn" type="button" aria-label="Menu">☰</button>
         </div>
     </nav>
+
+    <div class="nav-backdrop" id="navBackdrop"></div>
 
     <div class="page-wrapper">
         <div class="hero-header">
@@ -197,6 +200,37 @@
 
     <script>
         if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+
+        // ==========================================
+        // 手機漢堡菜單（新增）
+        // ==========================================
+        function initMobileNav() {
+            const hamburger = document.getElementById('hamburgerBtn');
+            const navLinks = document.querySelector('.nav-links');
+            const backdrop = document.getElementById('navBackdrop');
+            if (!hamburger || !navLinks || !backdrop) return;
+
+            const closeNav = () => {
+                navLinks.classList.remove('mobile-open');
+                backdrop.classList.remove('active');
+            };
+
+            hamburger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                navLinks.classList.toggle('mobile-open');
+                backdrop.classList.toggle('active');
+            });
+
+            backdrop.addEventListener('click', closeNav);
+
+            navLinks.querySelectorAll('a').forEach(a => {
+                a.addEventListener('click', closeNav);
+            });
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 900) closeNav();
+            });
+        }
 
         let vvData = { "1A": [], "1B": [], "2A": [], "2B": [] };
         let savedSettings = {};
@@ -389,6 +423,9 @@
                     card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
                 });
             });
+
+            // 手機漢堡菜單初始化（新增）
+            initMobileNav();
         };
 
         function save() {

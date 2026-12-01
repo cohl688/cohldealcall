@@ -123,8 +123,11 @@
                 </label>
                 <span data-i18n="theme_dark">深色</span>
             </div>
+            <button class="hamburger" id="hamburgerBtn" type="button" aria-label="Menu">☰</button>
         </div>
     </nav>
+
+    <div class="nav-backdrop" id="navBackdrop"></div>
 
     <div class="ovcp-wrapper">
         <div class="hero-header">
@@ -167,6 +170,37 @@
     </div>
 
     <script>
+        // ==========================================
+        // 手機漢堡菜單（新增）
+        // ==========================================
+        function initMobileNav() {
+            const hamburger = document.getElementById('hamburgerBtn');
+            const navLinks = document.querySelector('.nav-links');
+            const backdrop = document.getElementById('navBackdrop');
+            if (!hamburger || !navLinks || !backdrop) return;
+
+            const closeNav = () => {
+                navLinks.classList.remove('mobile-open');
+                backdrop.classList.remove('active');
+            };
+
+            hamburger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                navLinks.classList.toggle('mobile-open');
+                backdrop.classList.toggle('active');
+            });
+
+            backdrop.addEventListener('click', closeNav);
+
+            navLinks.querySelectorAll('a').forEach(a => {
+                a.addEventListener('click', closeNav);
+            });
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 900) closeNav();
+            });
+        }
+
         let allDeals = [], currentDeals = [], savedSettings = {};
         const COL = { dt: 1, cp: 25, amt: 29, pay: 30, ag: 40, br: 43 };
 
@@ -268,12 +302,14 @@
                     card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
                 });
             });
+
+            // 手機漢堡菜單初始化（新增）
+            initMobileNav();
         };
 
         function save() {
             localStorage.setItem('ovcp_data', JSON.stringify(allDeals));
             localStorage.setItem('ovcp_set', JSON.stringify(savedSettings));
-            // L6：記錄選中日期
             const ds = document.getElementById('date-select');
             if (ds) localStorage.setItem('ovcp_date', ds.value);
             updateUploadStatus('', true);
@@ -309,7 +345,6 @@
             allDeals.forEach(r => { r.pDate = parseDate(r[COL.dt]); if(r.pDate) s.add(r.pDate); });
             let sel = document.getElementById('date-select'); sel.innerHTML = "";
             Array.from(s).sort().reverse().forEach(d => sel.add(new Option(d, d)));
-            // L6：還原上次選中日期
             let sd = localStorage.getItem('ovcp_date'); if(sd) sel.value = sd;
             document.getElementById('filter-sec').style.display = 'block';
             processData();

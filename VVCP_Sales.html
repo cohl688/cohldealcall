@@ -10,11 +10,9 @@
     <style>
         .page-wrapper { max-width: 900px; margin: 120px auto 60px; padding: 0 24px; }
         
-        /* 防止 Navbar 文字變垂直 */
         .top-nav, .nav-links, .lang-toggle, .theme-switch-container { white-space: nowrap !important; }
         .top-nav a, .top-nav span, .top-nav button { white-space: nowrap !important; }
 
-        /* 1. Hero Header 高級感 */
         .hero-header {
             background-image: linear-gradient(to top, rgba(10,10,12,0.85) 0%, rgba(10,10,12,0.3) 100%), url('維港·灣畔.jpg');
             background-size: cover; background-position: center;
@@ -28,7 +26,6 @@
         .project-tag { display: inline-block; padding: 6px 14px; background: var(--primary, #e60012); color: #fff; border-radius: 20px; font-size: 0.75rem; font-weight: 700; margin-bottom: 16px; letter-spacing: 1px; }
         .save-indicator { font-size: 0.9rem; color: #10b981; font-weight: 600; margin-top: 12px; }
         
-        /* 2. 毛玻璃卡片設計 */
         .card { 
             background: rgba(255, 255, 255, 0.03); 
             backdrop-filter: blur(24px); 
@@ -40,7 +37,6 @@
             border-radius: 16px; padding: 32px; margin-bottom: 24px;
         }
         
-        /* 3. 滑鼠光暈特效 */
         .card::before {
             content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
             background: radial-gradient(800px circle at var(--mouse-x, 0) var(--mouse-y, 0), rgba(255,255,255,0.06), transparent 40%);
@@ -57,7 +53,6 @@
         .editor-row b { display: block; margin-bottom: 16px; color: var(--primary, #e60012); font-size: 1.1rem; }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         
-        /* 4. 高質感輸入框 */
         input[type="text"], select, textarea {
             width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 8px; 
             background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.1); 
@@ -73,7 +68,6 @@
             width: 100%; resize: none; box-sizing: border-box; overflow-y: hidden;
         }
 
-        /* 5. 按鈕懸浮與漸變 */
         .btn { 
             background: linear-gradient(135deg, var(--primary, #e60012) 0%, #b3000e 100%); 
             color: #fff; border: none; padding: 14px 24px; border-radius: 30px; font-weight: 600; 
@@ -85,7 +79,6 @@
         input[type="file"] { border: 2px dashed rgba(255, 255, 255, 0.1); padding: 24px; border-radius: 8px; width: 100%; cursor: pointer; background: transparent; color: var(--text-muted, #6b7280); transition: 0.3s; box-sizing: border-box; }
         input[type="file"]:hover { border-color: var(--primary, #e60012); background: rgba(230,0,18,0.02); }
 
-        /* 6. 藥丸形狀主題切換器 */
         .theme-switch-container { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-muted, #6b7280); font-weight: 600; }
         .theme-switch { position: relative; display: inline-block; width: 46px; height: 24px; margin: 0; }
         .theme-switch input { opacity: 0; width: 0; height: 0; }
@@ -94,7 +87,6 @@
         input:checked + .slider { background-color: var(--primary, #e60012); }
         input:checked + .slider:before { transform: translateX(22px); }
 
-        /* 7. 捲軸美化 */
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
@@ -149,8 +141,11 @@
                 </label>
                 <span data-i18n="theme_dark">深色</span>
             </div>
+            <button class="hamburger" id="hamburgerBtn" type="button" aria-label="Menu">☰</button>
         </div>
     </nav>
+
+    <div class="nav-backdrop" id="navBackdrop"></div>
 
     <div class="page-wrapper">
         <div class="hero-header">
@@ -206,6 +201,37 @@
     </div>
 
     <script>
+        // ==========================================
+        // 手機漢堡菜單（新增）
+        // ==========================================
+        function initMobileNav() {
+            const hamburger = document.getElementById('hamburgerBtn');
+            const navLinks = document.querySelector('.nav-links');
+            const backdrop = document.getElementById('navBackdrop');
+            if (!hamburger || !navLinks || !backdrop) return;
+
+            const closeNav = () => {
+                navLinks.classList.remove('mobile-open');
+                backdrop.classList.remove('active');
+            };
+
+            hamburger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                navLinks.classList.toggle('mobile-open');
+                backdrop.classList.toggle('active');
+            });
+
+            backdrop.addEventListener('click', closeNav);
+
+            navLinks.querySelectorAll('a').forEach(a => {
+                a.addEventListener('click', closeNav);
+            });
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 900) closeNav();
+            });
+        }
+
         let allDeals = [], currentDeals = [], savedSettings = {};
         const COL = { dt: 1, cp: 19, amt: 21, ag: 36, br: 39 };
 
@@ -300,7 +326,6 @@
                 document.querySelectorAll('.dropdown.open').forEach(function(d) { if (!d.contains(e.target)) d.classList.remove('open'); });
             });
 
-            // 卡片滑鼠光暈特效
             document.querySelectorAll('.card').forEach(card => {
                 card.addEventListener('mousemove', e => {
                     const rect = card.getBoundingClientRect();
@@ -308,6 +333,9 @@
                     card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
                 });
             });
+
+            // 手機漢堡菜單初始化（新增）
+            initMobileNav();
         };
 
         function save() {
